@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="МаршрутКонтроль">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>МаршрутКонтроль</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273549;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.15);
+    --blue: #3b82f6;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 85px;
+    line-height: 1.4;
+  }
+  .header {
+    background: var(--card);
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header h1 { font-size: 19px; font-weight: 700; }
+  .header span { font-size: 12px; color: var(--green); display: block; }
+  .period-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 0;
+  }
+  .period-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .period-btn.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+  .container { padding: 14px 16px; max-width: 540px; margin: 0 auto; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .net-label { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; }
+  .net-val { font-size: 34px; font-weight: 800; color: var(--green); margin: 4px 0 12px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box { background: var(--card2); padding: 10px; border-radius: 10px; text-align: center; }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); }
+  .stat-box .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 16px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-courier { background: var(--blue); }
+  .btn-taxi { background: var(--orange); color: #0f172a; }
+  .btn-sub { background: var(--card2); border: 1px solid var(--border); font-size: 14px; padding: 13px; color: var(--text); }
+  .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .fuel-grid { grid-template-columns: 1fr; }
+  .split-col { background: var(--card2); border-radius: 12px; padding: 12px; }
+  .split-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .split-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: var(--muted); }
+  .split-line b { color: var(--text); }
+  .split-net { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-weight: 800; color: var(--green); font-size: 16px; display: flex; justify-content: space-between; }
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    z-index: 30;
+  }
+  .nav-item {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .nav-item.active { color: var(--blue); }
+  .nav-icon { font-size: 20px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+  }
+  .chips { display: flex; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 50;
+    align-items: flex-end;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: var(--card);
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 32px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-head h2 { font-size: 18px; }
+  .close-btn { background: var(--card2); border: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+  .check-row { display: flex; align-items: center; gap: 10px; background: var(--card2); padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+  .check-row input { width: 20px; height: 20px; }
+  .hint { font-size: 12px; color: var(--orange); margin-top: 4px; }
+  .hist-item { background: var(--card2); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .entry-controls { display: flex; align-items: center; gap: 6px; }
+  .edit-btn { background: rgba(59,130,246,0.2); color: #93c5fd; border: none; padding: 6px 9px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  .del-btn { background: rgba(239,68,68,0.2); color: var(--red); border: none; padding: 6px 9px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  .calc-res { background: var(--card2); padding: 14px; border-radius: 12px; margin-top: 12px; text-align: center; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>МаршрутКонтроль</h1>
+    <span id="offline-status">● Готую офлайн-копію…</span>
+  </div>
+  <div id="today-date" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
+</div>
+
+<!-- ВКЛАДКА 1: ЗВІТ -->
+<div id="tab-report" class="tab active">
+  <div class="period-bar">
+    <button class="period-btn active" id="btn-today" onclick="setPeriod('today')">Сьогодні</button>
+    <button class="period-btn" id="btn-month" onclick="setPeriod('month')">Весь місяць</button>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="net-label" id="net-title">Чистими на руки за сьогодні</div>
+      <div class="net-val" id="total-net">0 ₴</div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="lbl">Пробіг</div><div class="val" id="total-km">0 км</div></div>
+        <div class="stat-box"><div class="lbl">Середня</div><div class="val" id="avg-km">0 ₴/км</div></div>
+        <div class="stat-box"><div class="lbl">За годину</div><div class="val" id="avg-hr">0 ₴/год</div></div>
+      </div>
+      <div class="split-line"><span>Оренда й інші витрати:</span><b id="extra-expenses-total">0 ₴</b></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-courier" onclick="openModal('courier')">📦 + Кур'єр</button>
+      <button class="btn btn-taxi" onclick="openModal('taxi')">🚕 + Таксі</button>
+      <button class="btn btn-sub" onclick="openModal('refuel')">⛽ + Заправка</button>
+      <button class="btn btn-sub" onclick="openModal('expense')">🧾 + Витрата</button>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:10px;">⛽ Паливо окремо: кур’єр і таксі</div>
+      <div class="split-grid fuel-grid">
+        <div class="split-col">
+          <div class="split-title">📦 Кур’єр</div>
+          <div class="split-line"><span>Витрачено:</span><b id="c-fuel-used-liters">0 л</b></div>
+          <div class="split-line"><span>Заправлено:</span><b id="c-fuel-bought-liters">0 л</b></div>
+          <div class="split-line"><span>Компенсація за заправки:</span><b id="c-fuel-bought-cost">0 ₴</b></div>
+          <div class="split-line"><span>Залишок:</span><b id="c-fuel-stock-report">0 л</b></div>
+          <div class="split-line"><span>Поточна ціна:</span><b id="c-fuel-price-report">0 ₴/л</b></div>
+        </div>
+        <div class="split-col">
+          <div class="split-title">🚕 Таксі</div>
+          <div class="split-line"><span>Витрачено:</span><b id="t-fuel-used-liters">0 л</b></div>
+          <div class="split-line"><span>Вартість витраченого:</span><b id="t-fuel-used-cost">0 ₴</b></div>
+          <div class="split-line"><span>Заправлено:</span><b id="t-fuel-bought-liters">0 л</b></div>
+          <div class="split-line"><span>Сума заправок:</span><b id="t-fuel-bought-cost">0 ₴</b></div>
+          <div class="split-line"><span>Залишок:</span><b id="t-fuel-stock-report">0 л</b></div>
+          <div class="split-line"><span>Поточна ціна:</span><b id="t-fuel-price-report">0 ₴/л</b></div>
+        </div>
+      </div>
+      <div class="split-line"><span>Старі заправки без зазначеного напряму:</span><b id="fuel-legacy-refuels">0 л / 0 ₴</b></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;">⚖️ Порівняння: Кур'єр vs Таксі</div>
+      <div class="split-grid">
+        <div class="split-col">
+          <div class="split-title"><span>📦 Кур'єр</span><span id="c-cnt">0 зм.</span></div>
+          <div class="split-line"><span>Пробіг:</span><b id="c-km">0 км</b></div>
+          <div class="split-line"><span>Каса + чайові:</span><b id="c-gross">0 ₴</b></div>
+          <div class="split-line"><span>За пробіг:</span><b id="c-km-pay">0 ₴</b></div>
+          <div class="split-line"><span>За точки:</span><b id="c-point-pay">0 ₴</b></div>
+          <div class="split-line"><span>Пального витрачено:</span><b id="c-fuel">0 л</b></div>
+          <div class="split-net"><span>Разом заробіток:</span><span id="c-net">0 ₴</span></div>
+          <div class="split-line" style="margin-top:4px;"><span id="c-rate-km">0 ₴/км</span><span id="c-rate-hr">0 ₴/год</span></div>
+        </div>
+        <div class="split-col">
+          <div class="split-title"><span>🚕 Таксі</span><span id="t-cnt">0 зм.</span></div>
+          <div class="split-line"><span>Пробіг:</span><b id="t-km">0 км</b></div>
+          <div class="split-line"><span>Каса:</span><b id="t-gross">0 ₴</b></div>
+          <div class="split-line"><span>Витрати на паливо:</span><b id="t-ded">-0 ₴</b></div>
+          <div class="split-net"><span>Чистими:</span><span id="t-net">0 ₴</span></div>
+          <div class="split-line" style="margin-top:4px;"><span id="t-rate-km">0 ₴/км</span><span id="t-rate-hr">0 ₴/год</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 2: КАЛЬКУЛЯТОР -->
+<div id="tab-calc" class="tab">
+  <div class="container">
+    <div class="card">
+      <h2 style="font-size:17px;margin-bottom:12px;">🧮 Перевірка замовлення (3 сек)</h2>
+      <div class="form-group">
+        <label>Ціна замовлення (₴)</label>
+        <input type="number" id="calc-price" placeholder="Наприклад: 185" oninput="runCalc()">
+      </div>
+      <div class="form-group">
+        <label>Загальний пробіг: подача + маршрут (км)</label>
+        <input type="number" id="calc-km" placeholder="Наприклад: 9.5" oninput="runCalc()">
+      </div>
+      <div class="form-group">
+        <label>Орієнтовний час (хвилин)</label>
+        <input type="number" id="calc-min" placeholder="Наприклад: 20" oninput="runCalc()">
+      </div>
+      <div class="calc-res">
+        <div class="net-label">Чистий прибуток з поїздки</div>
+        <div class="net-val" id="calc-net" style="font-size:28px;margin:4px 0;">0 ₴</div>
+        <div id="calc-rates" style="font-size:14px;color:var(--muted);">0 ₴/км • 0 ₴/год</div>
+        <div id="calc-verdict"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 3: ІСТОРІЯ -->
+<div id="tab-history" class="tab">
+  <div class="container">
+    <div class="card">
+      <h2 style="font-size:17px;margin-bottom:12px;">🕒 Історія змін та витрат</h2>
+      <div id="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 4: НАЛАШТУВАННЯ -->
+<div id="tab-settings" class="tab">
+  <div class="container">
+    <div class="card">
+      <h2 style="font-size:17px;margin-bottom:12px;">⚙️ Тарифи та Авто</h2>
+      <h3 style="font-size:15px;margin:12px 0 8px;">📦 Кур’єрське пальне</h3>
+      <div class="form-group">
+        <label>Витрата кур’єра (л / 100 км)</label>
+        <input type="number" step="0.1" min="0" id="set-cons-courier" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Ціна кур’єрського пального (₴ / л)</label>
+        <input type="number" step="0.1" min="0" id="set-fuel-courier" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Залишок кур’єрського пального (л)</label>
+        <input type="number" step="0.1" min="0" id="set-stock-courier" onchange="saveSettings()">
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Старий спільний залишок перенесено сюди. Якщо частина пального залишилася для таксі, відкоригуйте обидва залишки вручну.</div>
+      </div>
+      <h3 style="font-size:15px;margin:16px 0 8px;">🚕 Пальне таксі</h3>
+      <div class="form-group">
+        <label>Витрата таксі (л / 100 км)</label>
+        <input type="number" step="0.1" min="0" id="set-cons-taxi" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Ціна пального таксі (₴ / л)</label>
+        <input type="number" step="0.1" min="0" id="set-fuel-taxi" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Залишок пального таксі (л)</label>
+        <input type="number" step="0.1" min="0" id="set-stock-taxi" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Оплата за одну точку (₴)</label>
+        <input type="number" step="0.5" min="0" id="set-point-rate" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Компенсація кур’єру за пробіг (₴ / км)</label>
+        <input type="number" step="0.1" min="0" id="set-km-rate" onchange="saveSettings()">
+      </div>
+ 
+     </div>
+
+    <div class="card">
+      <h2 style="font-size:17px;margin-bottom:10px;">💾 Резервна копія даних</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Збережіть файл у Telegram «Збережене», щоб дані ніколи не загубилися.</p>
+      <div class="actions" style="margin-bottom:0;">
+        <button class="btn btn-courier" onclick="exportBackup()">⬇️ Зберегти бекап</button>
+        <button class="btn btn-sub" onclick="document.getElementById('import-file').click()">⬆️ Відновити</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛЬНЕ ВІКНО ДОДАВАННЯ -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modal-title">Нова зміна</h2>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>Дата</label>
+      <input type="date" id="m-date">
+    </div>
+
+    <div id="shift-fields">
+      <div class="chips">
+        <div class="chip active" onclick="selectTime(this, '🌅 Ранок')">🌅 Ранок</div>
+        <div class="chip" onclick="selectTime(this, '☀️ День')">☀️ День</div>
+        <div class="chip" onclick="selectTime(this, '🌙 Вечір')">🌙 Вечір</div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-gross">Каса з додатку після комісії (₴)</label>
+        <input type="number" id="m-gross" placeholder="0">
+      </div>
+      <div class="form-group" id="points-group">
+        <label>Кількість доставлених точок</label>
+        <input type="number" min="0" step="1" id="m-points" placeholder="0">
+      </div>
+       <div class="form-group">
+        <label>Чайові чистими (₴)</label>
+        <input type="number" id="m-tips" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Пробіг за зміну (км)</label>
+        <input type="number" step="0.1" id="m-km" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Годин на лінії</label>
+        <input type="number" step="0.5" id="m-hours" placeholder="Наприклад: 4.5">
+      </div>
+
+     </div>
+
+    <div id="expense-fields" style="display:none;">
+      <div class="form-group" id="expense-name-group">
+        <label>Категорія витрати</label>
+        <select id="e-category" onchange="updateExpenseLabel()">
+          <option value="other">Інша витрата</option>
+          <option value="rent">Оренда авто</option>
+          <option value="taxi-topup">Поповнення рахунку застосунку таксі</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Назва або примітка</label>
+        <input type="text" id="e-name" placeholder="Наприклад: Мийка або назва застосунку">
+      </div>
+      <div class="form-group" id="expense-amount-group">
+        <label>Сума витрати (₴)</label>
+        <input type="number" min="0" step="0.01" id="e-amount" placeholder="0">
+      </div>
+      <div id="refuel-fields" style="display:none;">
+        <div class="form-group">
+          <label>Для якого напрямку заправка?</label>
+          <select id="r-service" onchange="updateRefuelPrice()">
+            <option value="legacy" disabled>Старий запис — напрямок не визначено</option>
+            <option value="courier">Кур’єр — компенсація компанії</option>
+            <option value="taxi">Таксі — власні витрати</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Кількість пального (л)</label>
+          <input type="number" min="0.01" step="0.01" id="r-liters" placeholder="Наприклад: 25">
+        </div>
+        <div class="form-group">
+          <label>Ціна за літр (₴)</label>
+          <input type="number" min="0.01" step="0.01" id="r-price" placeholder="Наприклад: 56">
+        </div>
+        <div class="calc-res"><div class="net-label">Сума заправки</div><div class="net-val" id="refuel-total" style="font-size:26px;margin:4px 0;">0 ₴</div></div>
+      </div>
+    </div>
+
+    <button class="btn btn-courier" id="save-entry-btn" style="width:100%;margin-top:6px;" onclick="saveEntry()">Зберегти запис</button>
+  </div>
+</div>
+
+<!-- НИЖНЄ МЕНЮ -->
+<div class="nav">
+  <button class="nav-item active" onclick="switchTab('report', this)"><span class="nav-icon">📊</span>Звіт</button>
+  <button class="nav-item" onclick="switchTab('calc', this)"><span class="nav-icon">🧮</span>Калькулятор</button>
+  <button class="nav-item" onclick="switchTab('history', this)"><span class="nav-icon">🕒</span>Історія</button>
+  <button class="nav-item" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span>Тарифи</button>
+</div>
+
+<script>
+  const DEFAULT_STATE = { settings: { consCourier: 8.5, consTaxi: 8.5, fuelPriceCourier: 56.0, fuelPriceTaxi: 56.0, pointRate: 15, kmRate: 3, fuelStockCourier: 0, fuelStockTaxi: 0 }, entries: [] };
+  let state;
+  try {
+    const saved = JSON.parse(localStorage.getItem('mk_data_v2') || 'null');
+    state = saved && typeof saved === 'object' && Array.isArray(saved.entries) ? saved : structuredClone(DEFAULT_STATE);
+  } catch (err) { state = structuredClone(DEFAULT_STATE); }
+  function normalizeSettings(settings) {
+    const stored = { ...(settings || {}) };
+    const normalized = { ...DEFAULT_STATE.settings, ...stored };
+    normalized.consCourier = Number(stored.consCourier ?? stored.cons ?? DEFAULT_STATE.settings.consCourier);
+    normalized.consTaxi = Number(stored.consTaxi ?? stored.cons ?? DEFAULT_STATE.settings.consTaxi);
+    normalized.fuelPriceCourier = Number(stored.fuelPriceCourier ?? stored.fuel ?? DEFAULT_STATE.settings.fuelPriceCourier);
+    normalized.fuelPriceTaxi = Number(stored.fuelPriceTaxi ?? stored.fuel ?? DEFAULT_STATE.settings.fuelPriceTaxi);
+    normalized.fuelStockCourier = Number(stored.fuelStockCourier ?? stored.fuelStock ?? DEFAULT_STATE.settings.fuelStockCourier);
+    normalized.fuelStockTaxi = Number(stored.fuelStockTaxi ?? DEFAULT_STATE.settings.fuelStockTaxi);
+    delete normalized.cons;
+    delete normalized.fuel;
+    delete normalized.fuelStock;
+    return normalized;
+  }
+  state.settings = normalizeSettings(state.settings);
+  if (!Array.isArray(state.entries)) state.entries = [];
+
+  function migrateLegacyEntries() {
+    const addedExpenses = [];
+    let changed = false;
+    state.entries.forEach(entry => {
+      const oldCommission = entry.type === 'taxi' ? Number(entry.commVal) || 0 : 0;
+      if (oldCommission > 0) {
+        entry.net = (Number(entry.net) || 0) + oldCommission;
+        entry.commVal = 0;
+        entry.commPct = 0;
+        changed = true;
+      }
+      if (entry.type === 'courier' && !entry.courierFuelReimbursed) {
+        entry.net = (Number(entry.net) || 0) + (Number(entry.fuelCost) || 0);
+        entry.courierFuelReimbursed = true;
+        changed = true;
+      }
+      if (entry.type === 'refuel' && !entry.service) {
+        entry.service = 'legacy';
+        changed = true;
+      }
+      const oldRent = Number(entry.rentPaid) || 0;
+      if (oldRent > 0) {
+        entry.net = (Number(entry.net) || 0) + oldRent;
+        entry.rentPaid = 0;
+        const rentId = 'legacy-rent-' + entry.id;
+        if (!state.entries.some(item => item.id === rentId)) {
+          addedExpenses.push({ id: rentId, type:'expense', date:entry.date, name:'Оренда авто', amount:oldRent });
+        }
+        changed = true;
+      }
+    });
+    if (addedExpenses.length) state.entries.unshift(...addedExpenses);
+    if (changed) {
+      try { localStorage.setItem('mk_data_v2', JSON.stringify(state)); } catch (err) {}
+    }
+  }
+  migrateLegacyEntries();
+
+  let currentPeriod = 'today';
+  let modalMode = 'courier';
+  let selectedTime = '🌅 Ранок';
+  let editingEntryId = null;
+
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+
+  function saveState() {
+    try { localStorage.setItem('mk_data_v2', JSON.stringify(state)); } catch (err) { alert('Не вдалося зберегти дані. Експортуйте резервну копію та звільніть місце у сховищі.'); }
+    render();
+  }
+
+  function setPeriod(p) {
+    currentPeriod = p;
+    document.getElementById('btn-today').classList.toggle('active', p === 'today');
+    document.getElementById('btn-month').classList.toggle('active', p === 'month');
+    document.getElementById('net-title').innerText = p === 'today' ? 'Чистими на руки за сьогодні' : 'Чистими на руки за місяць';
+    render();
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (el) el.classList.add('active');
+    else {
+      const idx = { report:0, calc:1, history:2, settings:3 }[tab];
+      document.querySelectorAll('.nav-item')[idx].classList.add('active');
+    }
+  }
+
+  function openModal(mode, preserveEdit = false) {
+    if (!preserveEdit) editingEntryId = null;
+    modalMode = mode;
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('m-date').value = todayStr();
+    const isRecord = mode === 'courier' || mode === 'taxi';
+    document.getElementById('shift-fields').style.display = isRecord ? 'block' : 'none';
+    document.getElementById('expense-fields').style.display = isRecord ? 'none' : 'block';
+    document.getElementById('refuel-fields').style.display = mode === 'refuel' ? 'block' : 'none';
+    document.getElementById('expense-name-group').style.display = mode === 'expense' ? 'block' : 'none';
+    document.getElementById('expense-amount-group').style.display = mode === 'expense' ? 'block' : 'none';
+    if (mode === 'expense') {
+      document.getElementById('modal-title').innerText = preserveEdit ? '🧾 Редагувати витрату' : '🧾 Додати витрату';
+      document.getElementById('e-category').value = 'other';
+      document.getElementById('e-name').value = '';
+      document.getElementById('e-amount').value = '';
+    } else if (mode === 'refuel') {
+      document.getElementById('modal-title').innerText = preserveEdit ? '⛽ Редагувати заправку' : '⛽ Заправка пального';
+      document.getElementById('r-service').value = 'courier';
+      document.getElementById('r-liters').value = '';
+      document.getElementById('r-price').value = state.settings.fuelPriceCourier;
+      updateRefuelTotal();
+    } else {
+      document.getElementById('modal-title').innerText = preserveEdit ? 'Редагувати зміну' : (mode === 'courier' ? '📦 Кур’єрська зміна' : '🚕 Зміна в таксі');
+      document.getElementById('points-group').style.display = mode === 'courier' ? 'block' : 'none';
+      document.getElementById('lbl-gross').innerText = mode === 'taxi' ? 'Каса з додатку після комісії (₴)' : 'Каса кур’єра (₴)';
+      ['m-gross','m-tips','m-km','m-hours','m-points'].forEach(id => document.getElementById(id).value = '');
+    }
+    document.getElementById('save-entry-btn').innerText = preserveEdit ? 'Зберегти зміни' : 'Зберегти запис';
+  }
+
+  function editEntry(id) {
+    const entry = state.entries.find(item => item.id === id);
+    if (!entry) return;
+    editingEntryId = id;
+    openModal(entry.type, true);
+    document.getElementById('m-date').value = entry.date || todayStr();
+
+    if (entry.type === 'refuel') {
+      const service = entry.service === 'taxi' ? 'taxi' : entry.service === 'courier' ? 'courier' : 'legacy';
+      document.getElementById('r-service').value = service;
+      document.getElementById('r-liters').value = Number(entry.liters) || '';
+      document.getElementById('r-price').value = Number(entry.pricePerLiter) || '';
+      updateRefuelTotal();
+    } else if (entry.type === 'expense') {
+      document.getElementById('e-category').value = entry.category || 'other';
+      document.getElementById('e-name').value = entry.name || '';
+      document.getElementById('e-amount').value = Number(entry.amount) || '';
+    } else {
+      document.getElementById('m-gross').value = Number(entry.gross) || '';
+      document.getElementById('m-tips').value = Number(entry.tips) || '';
+      document.getElementById('m-km').value = Number(entry.km) || '';
+      document.getElementById('m-hours').value = Number(entry.hours) || '';
+      document.getElementById('m-points').value = Number(entry.points) || '';
+      selectedTime = entry.timeLabel || '🌅 Ранок';
+      document.querySelectorAll('#shift-fields .chip').forEach(chip => {
+        chip.classList.toggle('active', chip.textContent.trim() === selectedTime);
+      });
+    }
+  }
+
+  function applyFuelStockChange(entry, direction) {
+    if (!entry || !entry.fuelStockTracked) return;
+    const liters = Number(entry.type === 'refuel' ? entry.liters : entry.fuelLiters) || 0;
+    const service = entry.type === 'refuel' ? entry.service : entry.type;
+    const field = service === 'courier' ? 'fuelStockCourier' : service === 'taxi' ? 'fuelStockTaxi' : null;
+    if (!field) return;
+    const change = entry.type === 'refuel' ? liters : -liters;
+    state.settings[field] = Math.max(0, (Number(state.settings[field]) || 0) + change * direction);
+  }
+
+  function updateRefuelPrice() {
+    const service = document.getElementById('r-service').value;
+    document.getElementById('r-price').value = service === 'courier' ? state.settings.fuelPriceCourier : state.settings.fuelPriceTaxi;
+    updateRefuelTotal();
+  }
+
+  function updateRefuelTotal() {
+    const liters = Number(document.getElementById('r-liters').value) || 0;
+    const price = Number(document.getElementById('r-price').value) || 0;
+    document.getElementById('refuel-total').innerText = (liters * price).toFixed(2) + ' ₴';
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editingEntryId = null;
+    document.getElementById('save-entry-btn').innerText = 'Зберегти запис';
+  }
+
+  function selectTime(el, label) {
+    selectedTime = label;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function updateExpenseLabel() {
+    const category = document.getElementById('e-category').value;
+    const names = {
+      other: '',
+      rent: 'Оренда авто',
+      'taxi-topup': 'Поповнення рахунку застосунку таксі'
+    };
+    document.getElementById('e-name').value = names[category];
+  }
+
+  function saveEntry() {
+    const date = document.getElementById('m-date').value || todayStr();
+    const oldEntry = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
+    const id = oldEntry ? oldEntry.id : ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    const fuelStockTracked = oldEntry ? !!oldEntry.fuelStockTracked : true;
+    let updatedEntry;
+
+    if (modalMode === 'refuel') {
+      const liters = Number(document.getElementById('r-liters').value);
+      const pricePerLiter = Number(document.getElementById('r-price').value);
+      if (!(liters > 0) || !(pricePerLiter > 0)) return alert('Вкажіть коректну кількість літрів і ціну за літр');
+      const service = document.getElementById('r-service').value;
+      updatedEntry = { id, type:'refuel', service, date, liters, pricePerLiter, amount: liters * pricePerLiter, fuelStockTracked };
+      if (service === 'courier') state.settings.fuelPriceCourier = pricePerLiter;
+      else state.settings.fuelPriceTaxi = pricePerLiter;
+    } else if (modalMode === 'expense') {
+      const amount = Number(document.getElementById('e-amount').value) || 0;
+      if (amount <= 0) return alert('Вкажіть суму');
+      const category = document.getElementById('e-category').value;
+      const defaultName = category === 'rent' ? 'Оренда авто' : category === 'taxi-topup' ? 'Поповнення рахунку застосунку таксі' : 'Витрата';
+      updatedEntry = { id, type:'expense', date, category, name:document.getElementById('e-name').value.trim() || defaultName, amount };
+    } else {
+      const gross = Number(document.getElementById('m-gross').value) || 0;
+      const tips = Number(document.getElementById('m-tips').value) || 0;
+      const km = Number(document.getElementById('m-km').value) || 0;
+      const hours = Number(document.getElementById('m-hours').value) || 0;
+      const points = modalMode === 'courier' ? (Number(document.getElementById('m-points').value) || 0) : 0;
+      const pointRate = Number(oldEntry?.pointRate ?? state.settings.pointRate) || 0;
+      const kmRate = Number(oldEntry?.kmRate ?? state.settings.kmRate) || 0;
+      const pointIncome = points * pointRate;
+      const kmCompensation = modalMode === 'courier' ? km * kmRate : 0;
+      const defaultConsumption = modalMode === 'courier' ? state.settings.consCourier : state.settings.consTaxi;
+      const defaultFuelPrice = modalMode === 'courier' ? state.settings.fuelPriceCourier : state.settings.fuelPriceTaxi;
+      const consumption = Number(oldEntry?.consumption ?? defaultConsumption) || 0;
+      const fuelPrice = Number(oldEntry?.fuelPrice ?? defaultFuelPrice) || 0;
+      const fuelLiters = (km / 100) * consumption;
+      const fuelCost = fuelLiters * fuelPrice;
+      const net = gross + tips + pointIncome + kmCompensation - (modalMode === 'taxi' ? fuelCost : 0);
+      updatedEntry = { id, type:modalMode, date, timeLabel:selectedTime, gross, tips, km, hours, points, pointRate, pointIncome, kmRate, kmCompensation, consumption, fuelPrice, fuelLiters, fuelCost, courierFuelReimbursed:modalMode === 'courier', fuelStockTracked, net };
+    }
+
+    if (oldEntry) {
+      applyFuelStockChange(oldEntry, -1);
+      applyFuelStockChange(updatedEntry, 1);
+      state.entries[state.entries.findIndex(e => e.id === id)] = updatedEntry;
+    } else {
+      applyFuelStockChange(updatedEntry, 1);
+      state.entries.unshift(updatedEntry);
+    }
+    saveState();
+    closeModal();
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('Видалити цей запис?')) return;
+    const entry = state.entries.find(e => e.id === id);
+    applyFuelStockChange(entry, -1);
+    state.entries = state.entries.filter(e => e.id !== id);
+    saveState();
+  }
+
+  function render() {
+    document.getElementById('today-date').innerText = todayStr().split('-').reverse().join('.');
+    document.getElementById('set-cons-courier').value = state.settings.consCourier;
+    document.getElementById('set-fuel-courier').value = state.settings.fuelPriceCourier;
+    document.getElementById('set-stock-courier').value = state.settings.fuelStockCourier;
+    document.getElementById('set-cons-taxi').value = state.settings.consTaxi;
+    document.getElementById('set-fuel-taxi').value = state.settings.fuelPriceTaxi;
+    document.getElementById('set-stock-taxi').value = state.settings.fuelStockTaxi;
+    document.getElementById('set-point-rate').value = state.settings.pointRate;
+    document.getElementById('set-km-rate').value = state.settings.kmRate;
+ 
+    const now = todayStr();
+    const monthPrefix = now.slice(0, 7);
+    const filtered = state.entries.filter(e => currentPeriod === 'today' ? e.date === now : e.date.startsWith(monthPrefix));
+
+    let c = { cnt:0, km:0, gross:0, pointPay:0, kmPay:0, fuelLiters:0, net:0, hrs:0 };
+    let t = { cnt:0, km:0, gross:0, fuelCost:0, net:0, hrs:0 };
+    let extraExp = 0;
+    let cFuelUsed = 0, cFuelBought = 0, cFuelBoughtCost = 0;
+    let tFuelUsed = 0, tFuelUsedCost = 0, tFuelBought = 0, tFuelBoughtCost = 0;
+    let legacyFuelLiters = 0, legacyFuelCost = 0;
+
+    filtered.forEach(e => {
+      if (e.type === 'courier') {
+        c.cnt++; c.km += Number(e.km)||0; c.gross += (Number(e.gross)||0) + (Number(e.tips)||0);
+        c.pointPay += Number(e.pointIncome)||0; c.kmPay += Number(e.kmCompensation)||0;
+        c.fuelLiters += Number(e.fuelLiters)||0; c.net += Number(e.net)||0; c.hrs += Number(e.hours)||0;
+        cFuelUsed += Number(e.fuelLiters)||0;
+      } else if (e.type === 'taxi') {
+        t.cnt++; t.km += Number(e.km)||0; t.gross += (Number(e.gross)||0) + (Number(e.tips)||0);
+        t.fuelCost += Number(e.fuelCost)||0; t.net += Number(e.net)||0; t.hrs += Number(e.hours)||0;
+        tFuelUsed += Number(e.fuelLiters)||0; tFuelUsedCost += Number(e.fuelCost)||0;
+      } else if (e.type === 'expense') {
+        extraExp += Number(e.amount)||0;
+      } else if (e.type === 'refuel') {
+        if (e.service === 'courier') { cFuelBought += Number(e.liters)||0; cFuelBoughtCost += Number(e.amount)||0; }
+        else if (e.service === 'taxi') { tFuelBought += Number(e.liters)||0; tFuelBoughtCost += Number(e.amount)||0; }
+        else { legacyFuelLiters += Number(e.liters)||0; legacyFuelCost += Number(e.amount)||0; }
+      }
+    });
+
+    const totalNet = c.net + t.net - extraExp;
+    const totalKm = c.km + t.km;
+    const totalHrs = c.hrs + t.hrs;
+
+    document.getElementById('total-net').innerText = Math.round(totalNet) + ' ₴';
+    document.getElementById('extra-expenses-total').innerText = '-' + Math.round(extraExp) + ' ₴';
+    document.getElementById('total-km').innerText = totalKm.toFixed(1) + ' км';
+    document.getElementById('avg-km').innerText = (totalKm > 0 ? (totalNet / totalKm).toFixed(1) : '0') + ' ₴/км';
+    document.getElementById('avg-hr').innerText = (totalHrs > 0 ? Math.round(totalNet / totalHrs) : '0') + ' ₴/год';
+    document.getElementById('c-fuel-used-liters').innerText = cFuelUsed.toFixed(2) + ' л';
+    document.getElementById('c-fuel-bought-liters').innerText = cFuelBought.toFixed(2) + ' л';
+    document.getElementById('c-fuel-bought-cost').innerText = cFuelBoughtCost.toFixed(2) + ' ₴';
+    document.getElementById('c-fuel-stock-report').innerText = (Number(state.settings.fuelStockCourier)||0).toFixed(1) + ' л';
+    document.getElementById('c-fuel-price-report').innerText = (Number(state.settings.fuelPriceCourier)||0).toFixed(2) + ' ₴/л';
+    document.getElementById('t-fuel-used-liters').innerText = tFuelUsed.toFixed(2) + ' л';
+    document.getElementById('t-fuel-used-cost').innerText = tFuelUsedCost.toFixed(2) + ' ₴';
+    document.getElementById('t-fuel-bought-liters').innerText = tFuelBought.toFixed(2) + ' л';
+    document.getElementById('t-fuel-bought-cost').innerText = tFuelBoughtCost.toFixed(2) + ' ₴';
+    document.getElementById('t-fuel-stock-report').innerText = (Number(state.settings.fuelStockTaxi)||0).toFixed(1) + ' л';
+    document.getElementById('t-fuel-price-report').innerText = (Number(state.settings.fuelPriceTaxi)||0).toFixed(2) + ' ₴/л';
+    document.getElementById('fuel-legacy-refuels').innerText = legacyFuelLiters.toFixed(2) + ' л / ' + legacyFuelCost.toFixed(2) + ' ₴';
+
+    document.getElementById('c-cnt').innerText = c.cnt + ' зм.';
+    document.getElementById('c-km').innerText = c.km.toFixed(1) + ' км';
+    document.getElementById('c-gross').innerText = Math.round(c.gross) + ' ₴';
+    document.getElementById('c-km-pay').innerText = Math.round(c.kmPay) + ' ₴';
+    document.getElementById('c-point-pay').innerText = Math.round(c.pointPay) + ' ₴';
+    document.getElementById('c-fuel').innerText = c.fuelLiters.toFixed(2) + ' л';
+    document.getElementById('c-net').innerText = Math.round(c.net) + ' ₴';
+    document.getElementById('c-rate-km').innerText = (c.km > 0 ? (c.net / c.km).toFixed(1) : '0') + ' ₴/км';
+    document.getElementById('c-rate-hr').innerText = (c.hrs > 0 ? Math.round(c.net / c.hrs) : '0') + ' ₴/год';
+
+    document.getElementById('t-cnt').innerText = t.cnt + ' зм.';
+    document.getElementById('t-km').innerText = t.km.toFixed(1) + ' км';
+    document.getElementById('t-gross').innerText = Math.round(t.gross) + ' ₴';
+    document.getElementById('t-ded').innerText = '-' + Math.round(t.fuelCost) + ' ₴';
+    document.getElementById('t-net').innerText = Math.round(t.net) + ' ₴';
+    document.getElementById('t-rate-km').innerText = (t.km > 0 ? (t.net / t.km).toFixed(1) : '0') + ' ₴/км';
+    document.getElementById('t-rate-hr').innerText = (t.hrs > 0 ? Math.round(t.net / t.hrs) : '0') + ' ₴/год';
+
+    const histEl = document.getElementById('history-list');
+    if (state.entries.length === 0) {
+      histEl.innerHTML = '<div style="color:var(--muted);font-size:14px;">Поки немає записів. Додайте першу зміну на головному екрані.</div>';
+    } else {
+      histEl.innerHTML = state.entries.map(e => {
+        if (e.type === 'expense') {
+          return `<div class="hist-item">
+            <div><b>🧾 ${escapeHtml(e.name || 'Витрата')}</b><div style="font-size:12px;color:var(--muted);">${e.date}</div></div>
+            <div style="display:flex;align-items:center;gap:10px;"><b style="color:var(--red);">-${Number(e.amount)||0} ₴</b><div class="entry-controls"><button class="edit-btn" aria-label="Редагувати запис" title="Редагувати" onclick="editEntry('${escapeHtml(e.id)}')">✎</button><button class="del-btn" aria-label="Видалити запис" title="Видалити" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></div></div>
+          </div>`;
+        }
+        if (e.type === 'refuel') {
+          const serviceName = e.service === 'courier' ? '📦 Кур’єр' : e.service === 'taxi' ? '🚕 Таксі' : 'Старий запис';
+          const reimbursed = e.service === 'courier';
+          return `<div class="hist-item">
+            <div><b>⛽ ${serviceName}: заправка</b><div style="font-size:12px;color:var(--muted);">${e.date} • ${Number(e.liters||0).toFixed(2)} л × ${Number(e.pricePerLiter||0).toFixed(2)} ₴/л${reimbursed ? ' • компенсує компанія' : ''}</div></div>
+            <div style="display:flex;align-items:center;gap:10px;"><b style="color:${reimbursed ? 'var(--green)' : e.service === 'taxi' ? 'var(--red)' : 'var(--muted)'};">${reimbursed ? '+' : e.service === 'taxi' ? '-' : ''}${Number(e.amount||0).toFixed(2)} ₴</b><div class="entry-controls"><button class="edit-btn" aria-label="Редагувати запис" title="Редагувати" onclick="editEntry('${escapeHtml(e.id)}')">✎</button><button class="del-btn" aria-label="Видалити запис" title="Видалити" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></div></div>
+          </div>`;
+        }
+        const icon = e.type === 'courier' ? '📦 Кур’єр' : '🚕 Таксі';
+        const details = e.type === 'courier'
+          ? `• За пробіг +${Math.round(Number(e.kmCompensation)||0)} ₴ • За точки +${Math.round(Number(e.pointIncome)||0)} ₴ • Пальне ${Number(e.fuelLiters||0).toFixed(2)} л (компенсовано)`
+          : `• Пальне ${Number(e.fuelLiters||0).toFixed(2)} л / ${Math.round(Number(e.fuelCost)||0)} ₴`;
+        return `<div class="hist-item">
+          <div>
+            <b>${icon} (${e.timeLabel})</b>
+            <div style="font-size:12px;color:var(--muted);">${e.date} • ${e.km} км • Каса: ${e.gross} ₴ ${details}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;"><b style="color:var(--green);">+${Math.round(e.net)} ₴</b><div class="entry-controls"><button class="edit-btn" aria-label="Редагувати запис" title="Редагувати" onclick="editEntry('${escapeHtml(e.id)}')">✎</button><button class="del-btn" aria-label="Видалити запис" title="Видалити" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></div></div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  function runCalc() {
+    const price = Number(document.getElementById('calc-price').value) || 0;
+    const km = Number(document.getElementById('calc-km').value) || 0;
+    const min = Number(document.getElementById('calc-min').value) || 0;
+    const fuel = (km / 100) * state.settings.consTaxi * state.settings.fuelPriceTaxi;
+    const net = price - fuel;
+    const perKm = km > 0 ? net / km : 0;
+    const perHr = min > 0 ? (net / min) * 60 : 0;
+
+    document.getElementById('calc-net').innerText = Math.round(net) + ' ₴';
+    document.getElementById('calc-rates').innerText = `${perKm.toFixed(1)} ₴/км • ${Math.round(perHr)} ₴/год`;
+    const v = document.getElementById('calc-verdict');
+    if (price === 0 || km === 0) { v.innerHTML = ''; return; }
+    if (perKm >= 12) v.innerHTML = '<span class="badge" style="background:rgba(16,185,129,0.2);color:#10b981;">✅ Вигідне замовлення</span>';
+    else if (perKm >= 8) v.innerHTML = '<span class="badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">⚖️ Нормально</span>';
+    else v.innerHTML = '<span class="badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">❌ Невигідно</span>';
+  }
+
+  function saveSettings() {
+    state.settings.consCourier = Math.max(0, Number(document.getElementById('set-cons-courier').value) || 0);
+    state.settings.fuelPriceCourier = Math.max(0, Number(document.getElementById('set-fuel-courier').value) || 0);
+    state.settings.fuelStockCourier = Math.max(0, Number(document.getElementById('set-stock-courier').value) || 0);
+    state.settings.consTaxi = Math.max(0, Number(document.getElementById('set-cons-taxi').value) || 0);
+    state.settings.fuelPriceTaxi = Math.max(0, Number(document.getElementById('set-fuel-taxi').value) || 0);
+    state.settings.fuelStockTaxi = Math.max(0, Number(document.getElementById('set-stock-taxi').value) || 0);
+    state.settings.pointRate = Number(document.getElementById('set-point-rate').value) || 0;
+    state.settings.kmRate = Math.max(0, Number(document.getElementById('set-km-rate').value) || 0);
+    saveState();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `marshrut-kontrol-${todayStr()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function importBackup(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!imported || typeof imported !== 'object' || !Array.isArray(imported.entries) || !imported.settings || typeof imported.settings !== 'object') throw new Error('Invalid backup');
+        state = { settings: normalizeSettings(imported.settings), entries: imported.entries };
+        migrateLegacyEntries();
+        saveState();
+        alert('Дані успішно відновлено!');
+      } catch { alert('Помилка файлу'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  document.getElementById('r-liters').addEventListener('input', updateRefuelTotal);
+  document.getElementById('r-price').addEventListener('input', updateRefuelTotal);
+  render();
+
+  const offlineStatus = document.getElementById('offline-status');
+  if (location.protocol === 'file:') {
+    offlineStatus.innerText = '● Локальний файл працює офлайн';
+  } else if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(new URL('sw.js', document.baseURI), { scope: './', updateViaCache: 'none' })
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => {
+        offlineStatus.innerText = navigator.onLine ? '● Офлайн-копія збережена' : '● Офлайн-режим активний';
+      })
+      .catch(() => { offlineStatus.innerText = '● Не вдалося зберегти офлайн-копію'; });
+    window.addEventListener('online', () => { offlineStatus.innerText = '● Офлайн-копія збережена'; });
+    window.addEventListener('offline', () => { offlineStatus.innerText = '● Офлайн-режим активний'; });
+  } else {
+    offlineStatus.innerText = '● Цей браузер не підтримує офлайн-кеш';
+  }
+</script>
+</body>
+</html>
