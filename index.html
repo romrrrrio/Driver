@@ -67,6 +67,19 @@
     color: #fff;
     border-color: var(--blue);
   }
+  .period-input {
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+  }
+  .period-picker { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px 0; }
+  .period-picker label { width:100%; font-size:13px; color:var(--muted); }
+  .period-picker .period-input { flex:1; }
   .container { padding: 14px 16px; max-width: 540px; margin: 0 auto; }
   .card {
     background: var(--card);
@@ -99,6 +112,11 @@
   .btn-courier { background: var(--blue); }
   .btn-taxi { background: var(--orange); color: #0f172a; }
   .btn-sub { background: var(--card2); border: 1px solid var(--border); font-size: 14px; padding: 13px; color: var(--text); }
+  .backup-help { display:none; margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--card2); color:var(--text); font-size:13px; line-height:1.5; }
+  .backup-help strong { display:block; margin-bottom:5px; }
+  .select-wrap { position:relative; }
+  .select-wrap select { appearance:none; -webkit-appearance:none; width:100%; padding-right:44px; cursor:pointer; }
+  .select-wrap::after { content:'▾'; position:absolute; right:16px; top:50%; transform:translateY(-50%); color:var(--blue); font-size:18px; font-weight:800; pointer-events:none; }
   .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .fuel-grid { grid-template-columns: 1fr; }
   .split-col { background: var(--card2); border-radius: 12px; padding: 12px; }
@@ -203,8 +221,18 @@
 <!-- ВКЛАДКА 1: ЗВІТ -->
 <div id="tab-report" class="tab active">
   <div class="period-bar">
-    <button class="period-btn active" id="btn-today" onclick="setPeriod('today')">Сьогодні</button>
-    <button class="period-btn" id="btn-month" onclick="setPeriod('month')">Весь місяць</button>
+    <button class="period-btn active" id="btn-day" onclick="setPeriod('day')">За день</button>
+    <button class="period-btn" id="btn-month" onclick="setPeriod('month')">За місяць</button>
+  </div>
+  <div class="period-picker" id="day-controls">
+    <label for="report-day">Оберіть дату звіту</label>
+    <input class="period-input" type="date" id="report-day" onchange="selectReportDay()">
+    <button class="period-btn" onclick="goToCurrentPeriod()">Сьогодні</button>
+  </div>
+  <div class="period-picker" id="month-controls" style="display:none;">
+    <label for="report-month">Оберіть місяць звіту</label>
+    <input class="period-input" type="month" id="report-month" onchange="selectReportMonth()">
+    <button class="period-btn" onclick="goToCurrentPeriod()">Цей місяць</button>
   </div>
 
   <div class="container">
@@ -251,6 +279,11 @@
     </div>
 
     <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px;">🧾 Заправки за обраний період</div>
+      <div id="report-refuels" style="font-size:13px;color:var(--muted);"></div>
+    </div>
+
+    <div class="card">
       <div style="font-weight:700;font-size:15px;">⚖️ Порівняння: Кур'єр vs Таксі</div>
       <div class="split-grid">
         <div class="split-col">
@@ -280,10 +313,15 @@
 <div id="tab-calc" class="tab">
   <div class="container">
     <div class="card">
-      <h2 style="font-size:17px;margin-bottom:12px;">🧮 Перевірка замовлення (3 сек)</h2>
+      <h2 style="font-size:17px;margin-bottom:12px;">🧮 Калькулятор замовлення таксі</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Введіть ціну до комісії. Калькулятор відніме комісію агрегатора та пальне за вашим тарифом таксі. Якщо в додатку сума вже після комісії — вкажіть 0%.</p>
       <div class="form-group">
-        <label>Ціна замовлення (₴)</label>
+        <label>Ціна замовлення до комісії (₴)</label>
         <input type="number" id="calc-price" placeholder="Наприклад: 185" oninput="runCalc()">
+      </div>
+      <div class="form-group">
+        <label>Комісія агрегатора (%)</label>
+        <input type="number" min="0" max="100" step="0.1" id="calc-commission" oninput="runCalc()" onchange="saveCalcCommission()">
       </div>
       <div class="form-group">
         <label>Загальний пробіг: подача + маршрут (км)</label>
@@ -294,8 +332,14 @@
         <input type="number" id="calc-min" placeholder="Наприклад: 20" oninput="runCalc()">
       </div>
       <div class="calc-res">
-        <div class="net-label">Чистий прибуток з поїздки</div>
+        <div class="net-label">Розрахунок за замовленням</div>
+        <div class="split-line"><span id="calc-commission-formula">Комісія: 0 ₴ × 0% =</span><b id="calc-commission-cost">0 ₴</b></div>
+        <div class="split-line"><span id="calc-fuel-formula">Пальне: 0 км × 0 л / 100 км =</span><b id="calc-fuel-liters">0 л</b></div>
+        <div class="split-line"><span id="calc-fuel-price-formula">Вартість: 0 л × 0 ₴ / л =</span><b id="calc-fuel-cost">0 ₴</b></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;">Витрата та ціна беруться з ваших налаштувань у розділі «Тарифи» → «Пальне таксі».</div>
+        <div class="net-label" style="margin-top:10px;">Залишиться після комісії та пального</div>
         <div class="net-val" id="calc-net" style="font-size:28px;margin:4px 0;">0 ₴</div>
+        <div id="calc-net-formula" style="font-size:12px;color:var(--muted);">0 ₴ − 0 ₴ комісії − 0 ₴ пального</div>
         <div id="calc-rates" style="font-size:14px;color:var(--muted);">0 ₴/км • 0 ₴/год</div>
         <div id="calc-verdict"></div>
       </div>
@@ -307,7 +351,8 @@
 <div id="tab-history" class="tab">
   <div class="container">
     <div class="card">
-      <h2 style="font-size:17px;margin-bottom:12px;">🕒 Історія змін та витрат</h2>
+      <h2 style="font-size:17px;margin-bottom:12px;">🕒 Історія змін, заправок і витрат</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Тут видно дату, категорію й деталі кожного запису. Заправки також відображаються у звіті за вибраний день або місяць.</p>
       <div id="history-list"></div>
     </div>
   </div>
@@ -332,6 +377,14 @@
         <input type="number" step="0.1" min="0" id="set-stock-courier" onchange="saveSettings()">
         <div style="font-size:12px;color:var(--muted);margin-top:4px;">Старий спільний залишок перенесено сюди. Якщо частина пального залишилася для таксі, відкоригуйте обидва залишки вручну.</div>
       </div>
+      <div class="form-group">
+        <label>Оплата за одну точку (₴)</label>
+        <input type="number" step="0.5" min="0" id="set-point-rate" onchange="saveSettings()">
+      </div>
+      <div class="form-group">
+        <label>Компенсація кур’єру за пробіг (₴ / км)</label>
+        <input type="number" step="0.1" min="0" id="set-km-rate" onchange="saveSettings()">
+      </div>
       <h3 style="font-size:15px;margin:16px 0 8px;">🚕 Пальне таксі</h3>
       <div class="form-group">
         <label>Витрата таксі (л / 100 км)</label>
@@ -345,24 +398,16 @@
         <label>Залишок пального таксі (л)</label>
         <input type="number" step="0.1" min="0" id="set-stock-taxi" onchange="saveSettings()">
       </div>
-      <div class="form-group">
-        <label>Оплата за одну точку (₴)</label>
-        <input type="number" step="0.5" min="0" id="set-point-rate" onchange="saveSettings()">
-      </div>
-      <div class="form-group">
-        <label>Компенсація кур’єру за пробіг (₴ / км)</label>
-        <input type="number" step="0.1" min="0" id="set-km-rate" onchange="saveSettings()">
-      </div>
- 
      </div>
 
     <div class="card">
       <h2 style="font-size:17px;margin-bottom:10px;">💾 Резервна копія даних</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Збережіть файл у Telegram «Збережене», щоб дані ніколи не загубилися.</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Резервна копія — це файл із вашими тарифами та записами. Збережіть його у «Файли» на iPhone або в інше безпечне місце. Дані зберігаються на вашому пристрої.</p>
       <div class="actions" style="margin-bottom:0;">
-        <button class="btn btn-courier" onclick="exportBackup()">⬇️ Зберегти бекап</button>
+        <button class="btn btn-courier" onclick="exportBackup()">⬇️ Створити копію</button>
         <button class="btn btn-sub" onclick="document.getElementById('import-file').click()">⬆️ Відновити</button>
       </div>
+      <div class="backup-help" id="backup-help" role="status" aria-live="polite"></div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
     </div>
   </div>
@@ -412,15 +457,15 @@
      </div>
 
     <div id="expense-fields" style="display:none;">
-      <div class="form-group" id="expense-name-group">
-        <label>Категорія витрати</label>
-        <select id="e-category" onchange="updateExpenseLabel()">
+      <div class="form-group" id="expense-category-group">
+        <label for="e-category">Оберіть категорію витрати</label>
+        <div class="select-wrap"><select id="e-category" onchange="updateExpenseLabel()">
           <option value="other">Інша витрата</option>
           <option value="rent">Оренда авто</option>
           <option value="taxi-topup">Поповнення рахунку застосунку таксі</option>
-        </select>
+        </select></div>
       </div>
-      <div class="form-group">
+      <div class="form-group" id="expense-name-group">
         <label>Назва або примітка</label>
         <input type="text" id="e-name" placeholder="Наприклад: Мийка або назва застосунку">
       </div>
@@ -462,7 +507,7 @@
 </div>
 
 <script>
-  const DEFAULT_STATE = { settings: { consCourier: 8.5, consTaxi: 8.5, fuelPriceCourier: 56.0, fuelPriceTaxi: 56.0, pointRate: 15, kmRate: 3, fuelStockCourier: 0, fuelStockTaxi: 0 }, entries: [] };
+  const DEFAULT_STATE = { settings: { consCourier: 8.5, consTaxi: 8.5, fuelPriceCourier: 56.0, fuelPriceTaxi: 56.0, pointRate: 15, kmRate: 3, fuelStockCourier: 0, fuelStockTaxi: 0, taxiCommission: 0 }, entries: [] };
   let state;
   try {
     const saved = JSON.parse(localStorage.getItem('mk_data_v2') || 'null');
@@ -523,12 +568,14 @@
   }
   migrateLegacyEntries();
 
-  let currentPeriod = 'today';
+  let currentPeriod = 'day';
   let modalMode = 'courier';
   let selectedTime = '🌅 Ранок';
   let editingEntryId = null;
 
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  let reportDay = todayStr();
+  let reportMonth = reportDay.slice(0, 7);
 
   function saveState() {
     try { localStorage.setItem('mk_data_v2', JSON.stringify(state)); } catch (err) { alert('Не вдалося зберегти дані. Експортуйте резервну копію та звільніть місце у сховищі.'); }
@@ -537,9 +584,31 @@
 
   function setPeriod(p) {
     currentPeriod = p;
-    document.getElementById('btn-today').classList.toggle('active', p === 'today');
+    document.getElementById('btn-day').classList.toggle('active', p === 'day');
     document.getElementById('btn-month').classList.toggle('active', p === 'month');
-    document.getElementById('net-title').innerText = p === 'today' ? 'Чистими на руки за сьогодні' : 'Чистими на руки за місяць';
+    document.getElementById('day-controls').style.display = p === 'day' ? 'flex' : 'none';
+    document.getElementById('month-controls').style.display = p === 'month' ? 'flex' : 'none';
+    render();
+  }
+
+  function selectReportDay() {
+    const value = document.getElementById('report-day').value;
+    if (!value) return;
+    reportDay = value;
+    render();
+  }
+
+  function selectReportMonth() {
+    const value = document.getElementById('report-month').value;
+    if (!value) return;
+    reportMonth = value;
+    render();
+  }
+
+  function goToCurrentPeriod() {
+    const today = todayStr();
+    if (currentPeriod === 'day') reportDay = today;
+    else reportMonth = today.slice(0, 7);
     render();
   }
 
@@ -563,15 +632,21 @@
     document.getElementById('shift-fields').style.display = isRecord ? 'block' : 'none';
     document.getElementById('expense-fields').style.display = isRecord ? 'none' : 'block';
     document.getElementById('refuel-fields').style.display = mode === 'refuel' ? 'block' : 'none';
-    document.getElementById('expense-name-group').style.display = mode === 'expense' ? 'block' : 'none';
+    document.getElementById('expense-category-group').style.display = mode === 'expense' ? 'block' : 'none';
+    document.getElementById('expense-name-group').style.display = mode === 'expense' || mode === 'refuel' ? 'block' : 'none';
     document.getElementById('expense-amount-group').style.display = mode === 'expense' ? 'block' : 'none';
     if (mode === 'expense') {
       document.getElementById('modal-title').innerText = preserveEdit ? '🧾 Редагувати витрату' : '🧾 Додати витрату';
+      document.querySelector('#expense-name-group label').innerText = 'Назва або примітка';
+      document.getElementById('e-name').placeholder = 'Наприклад: Мийка або назва застосунку';
       document.getElementById('e-category').value = 'other';
       document.getElementById('e-name').value = '';
       document.getElementById('e-amount').value = '';
     } else if (mode === 'refuel') {
       document.getElementById('modal-title').innerText = preserveEdit ? '⛽ Редагувати заправку' : '⛽ Заправка пального';
+      document.querySelector('#expense-name-group label').innerText = 'Назва АЗС';
+      document.getElementById('e-name').placeholder = 'Наприклад: OKKO або WOG';
+      document.getElementById('e-name').value = '';
       document.getElementById('r-service').value = 'courier';
       document.getElementById('r-liters').value = '';
       document.getElementById('r-price').value = state.settings.fuelPriceCourier;
@@ -596,6 +671,7 @@
       const service = entry.service === 'taxi' ? 'taxi' : entry.service === 'courier' ? 'courier' : 'legacy';
       document.getElementById('r-service').value = service;
       document.getElementById('r-liters').value = Number(entry.liters) || '';
+      document.getElementById('e-name').value = entry.station || '';
       document.getElementById('r-price').value = Number(entry.pricePerLiter) || '';
       updateRefuelTotal();
     } else if (entry.type === 'expense') {
@@ -671,7 +747,8 @@
       const pricePerLiter = Number(document.getElementById('r-price').value);
       if (!(liters > 0) || !(pricePerLiter > 0)) return alert('Вкажіть коректну кількість літрів і ціну за літр');
       const service = document.getElementById('r-service').value;
-      updatedEntry = { id, type:'refuel', service, date, liters, pricePerLiter, amount: liters * pricePerLiter, fuelStockTracked };
+      const station = document.getElementById('e-name').value.trim();
+      updatedEntry = { id, type:'refuel', service, date, station, liters, pricePerLiter, amount: liters * pricePerLiter, fuelStockTracked };
       if (service === 'courier') state.settings.fuelPriceCourier = pricePerLiter;
       else state.settings.fuelPriceTaxi = pricePerLiter;
     } else if (modalMode === 'expense') {
@@ -730,10 +807,20 @@
     document.getElementById('set-stock-taxi').value = state.settings.fuelStockTaxi;
     document.getElementById('set-point-rate').value = state.settings.pointRate;
     document.getElementById('set-km-rate').value = state.settings.kmRate;
+    document.getElementById('calc-commission').value = state.settings.taxiCommission;
  
-    const now = todayStr();
-    const monthPrefix = now.slice(0, 7);
-    const filtered = state.entries.filter(e => currentPeriod === 'today' ? e.date === now : e.date.startsWith(monthPrefix));
+    document.getElementById('report-day').value = reportDay;
+    document.getElementById('report-month').value = reportMonth;
+    const monthLabel = new Intl.DateTimeFormat('uk-UA', { month:'long', year:'numeric' }).format(new Date(Number(reportMonth.slice(0,4)), Number(reportMonth.slice(5,7))-1, 1));
+    document.getElementById('net-title').innerText = currentPeriod === 'day' ? 'Чистими за ' + reportDay.split('-').reverse().join('.') : 'Чистими за ' + monthLabel;
+    const filtered = state.entries.filter(e => currentPeriod === 'day' ? e.date === reportDay : e.date.startsWith(reportMonth));
+    const refuelEntries = filtered.filter(e => e.type === 'refuel');
+    document.getElementById('report-refuels').innerHTML = refuelEntries.length ? refuelEntries.map(e => {
+      const station = e.station ? escapeHtml(e.station) : 'АЗС не вказана';
+      const service = e.service === 'courier' ? 'Кур’єрське пальне · компенсує компанія' : e.service === 'taxi' ? 'Пальне таксі' : 'Напрямок не визначено';
+      const date = (e.date || '').split('-').reverse().join('.');
+      return `<div style="padding:9px 0;border-bottom:1px solid var(--border);"><b style="color:var(--text);">${date} · ${station}</b><div>${service} · ${Number(e.liters||0).toFixed(2)} л × ${Number(e.pricePerLiter||0).toFixed(2)} ₴/л = ${Number(e.amount||0).toFixed(2)} ₴</div></div>`;
+    }).join('') : 'За цей період заправок немає.';
 
     let c = { cnt:0, km:0, gross:0, pointPay:0, kmPay:0, fuelLiters:0, net:0, hrs:0 };
     let t = { cnt:0, km:0, gross:0, fuelCost:0, net:0, hrs:0 };
@@ -807,8 +894,10 @@
     } else {
       histEl.innerHTML = state.entries.map(e => {
         if (e.type === 'expense') {
+          const categoryNames = { other:'Інша витрата', rent:'Оренда авто', 'taxi-topup':'Поповнення рахунку застосунку таксі' };
+          const categoryName = categoryNames[e.category] || 'Інша витрата';
           return `<div class="hist-item">
-            <div><b>🧾 ${escapeHtml(e.name || 'Витрата')}</b><div style="font-size:12px;color:var(--muted);">${e.date}</div></div>
+            <div><b>🧾 ${escapeHtml(categoryName)}${e.name && e.name !== categoryName ? ': ' + escapeHtml(e.name) : ''}</b><div style="font-size:12px;color:var(--muted);">📅 ${e.date}</div></div>
             <div style="display:flex;align-items:center;gap:10px;"><b style="color:var(--red);">-${Number(e.amount)||0} ₴</b><div class="entry-controls"><button class="edit-btn" aria-label="Редагувати запис" title="Редагувати" onclick="editEntry('${escapeHtml(e.id)}')">✎</button><button class="del-btn" aria-label="Видалити запис" title="Видалити" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></div></div>
           </div>`;
         }
@@ -816,7 +905,7 @@
           const serviceName = e.service === 'courier' ? '📦 Кур’єр' : e.service === 'taxi' ? '🚕 Таксі' : 'Старий запис';
           const reimbursed = e.service === 'courier';
           return `<div class="hist-item">
-            <div><b>⛽ ${serviceName}: заправка</b><div style="font-size:12px;color:var(--muted);">${e.date} • ${Number(e.liters||0).toFixed(2)} л × ${Number(e.pricePerLiter||0).toFixed(2)} ₴/л${reimbursed ? ' • компенсує компанія' : ''}</div></div>
+            <div><b>⛽ ${serviceName}: ${escapeHtml(e.station || 'АЗС не вказана')}</b><div style="font-size:12px;color:var(--muted);">📅 ${e.date} • ${Number(e.liters||0).toFixed(2)} л × ${Number(e.pricePerLiter||0).toFixed(2)} ₴/л${reimbursed ? ' • компенсує компанія' : ''}</div></div>
             <div style="display:flex;align-items:center;gap:10px;"><b style="color:${reimbursed ? 'var(--green)' : e.service === 'taxi' ? 'var(--red)' : 'var(--muted)'};">${reimbursed ? '+' : e.service === 'taxi' ? '-' : ''}${Number(e.amount||0).toFixed(2)} ₴</b><div class="entry-controls"><button class="edit-btn" aria-label="Редагувати запис" title="Редагувати" onclick="editEntry('${escapeHtml(e.id)}')">✎</button><button class="del-btn" aria-label="Видалити запис" title="Видалити" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></div></div>
           </div>`;
         }
@@ -833,24 +922,42 @@
         </div>`;
       }).join('');
     }
+    runCalc();
   }
 
   function runCalc() {
     const price = Number(document.getElementById('calc-price').value) || 0;
+    const commissionRate = Math.min(100, Math.max(0, Number(document.getElementById('calc-commission').value) || 0));
     const km = Number(document.getElementById('calc-km').value) || 0;
     const min = Number(document.getElementById('calc-min').value) || 0;
-    const fuel = (km / 100) * state.settings.consTaxi * state.settings.fuelPriceTaxi;
-    const net = price - fuel;
+    const commission = price * commissionRate / 100;
+    const consumption = Number(state.settings.consTaxi) || 0;
+    const fuelPrice = Number(state.settings.fuelPriceTaxi) || 0;
+    const fuelLiters = (km / 100) * consumption;
+    const fuelCost = fuelLiters * fuelPrice;
+    const net = price - commission - fuelCost;
     const perKm = km > 0 ? net / km : 0;
     const perHr = min > 0 ? (net / min) * 60 : 0;
 
+    document.getElementById('calc-commission-formula').innerText = `${price.toFixed(2)} ₴ × ${commissionRate.toFixed(1)}% =`;
+    document.getElementById('calc-commission-cost').innerText = commission.toFixed(2) + ' ₴';
+    document.getElementById('calc-fuel-formula').innerText = `${km.toFixed(1)} км × ${consumption.toFixed(1)} л / 100 км =`;
+    document.getElementById('calc-fuel-liters').innerText = fuelLiters.toFixed(2) + ' л';
+    document.getElementById('calc-fuel-price-formula').innerText = `${fuelLiters.toFixed(2)} л × ${fuelPrice.toFixed(2)} ₴ / л =`;
+    document.getElementById('calc-fuel-cost').innerText = fuelCost.toFixed(2) + ' ₴';
     document.getElementById('calc-net').innerText = Math.round(net) + ' ₴';
+    document.getElementById('calc-net-formula').innerText = `${price.toFixed(2)} ₴ − ${commission.toFixed(2)} ₴ комісії − ${fuelCost.toFixed(2)} ₴ пального`;
     document.getElementById('calc-rates').innerText = `${perKm.toFixed(1)} ₴/км • ${Math.round(perHr)} ₴/год`;
     const v = document.getElementById('calc-verdict');
     if (price === 0 || km === 0) { v.innerHTML = ''; return; }
     if (perKm >= 12) v.innerHTML = '<span class="badge" style="background:rgba(16,185,129,0.2);color:#10b981;">✅ Вигідне замовлення</span>';
     else if (perKm >= 8) v.innerHTML = '<span class="badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">⚖️ Нормально</span>';
     else v.innerHTML = '<span class="badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">❌ Невигідно</span>';
+  }
+
+  function saveCalcCommission() {
+    state.settings.taxiCommission = Math.min(100, Math.max(0, Number(document.getElementById('calc-commission').value) || 0));
+    saveState();
   }
 
   function saveSettings() {
@@ -865,13 +972,39 @@
     saveState();
   }
 
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+  function showBackupHelp(message) {
+    const box = document.getElementById('backup-help');
+    box.innerHTML = message;
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function exportBackup() {
+    const filename = `marshrut-kontrol-${todayStr()}.json`;
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const file = new File([blob], filename, { type: 'application/json' });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'Резервна копія МаршрутКонтроль',
+          text: 'Файл містить ваші тарифи та записи. Щоб зберегти на iPhone, виберіть «Зберегти у Файли».'
+        });
+        showBackupHelp('<strong>Копію підготовлено.</strong> У меню «Поділитися» виберіть «Зберегти у Файли», оберіть папку та натисніть «Зберегти». Файл можна буде вибрати тут через кнопку «Відновити».');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          showBackupHelp('<strong>Меню закрито.</strong> Якщо ви не вибрали «Зберегти у Файли», копія ще не збережена. Натисніть «Створити копію» та повторіть спробу.');
+          return;
+        }
+      }
+    }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `marshrut-kontrol-${todayStr()}.json`;
+    a.href = URL.createObjectURL(file);
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showBackupHelp('<strong>Копію створено.</strong> На комп’ютері перевірте папку «Завантаження». Якщо на iPhone відкрився текст із фігурними дужками, натисніть «Поділитися» (квадрат зі стрілкою), виберіть «Зберегти у Файли» та збережіть файл. Для повернення даних натисніть «Відновити» й виберіть цей JSON-файл.');
   }
 
   function importBackup(ev) {
