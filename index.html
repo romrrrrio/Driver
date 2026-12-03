@@ -236,9 +236,16 @@
 </div>
 
 <aside class="ios-storage-notice" id="ios-storage-notice" role="status">
-  <strong>iPhone: збережіть спільний доступ до даних</strong>
+  <strong>Перенесення даних на іконку iPhone</strong>
   <span id="ios-storage-notice-text"></span>
-  <button class="btn btn-sub" style="width:100%;margin-top:10px;" onclick="exportBackup()">Зберегти копію перед перенесенням</button>
+  <button class="btn btn-sub" id="ios-transfer-export" style="width:100%;margin-top:10px;" onclick="exportBackup(true)">Створити копію для застосунку</button>
+  <button class="btn btn-courier" id="ios-transfer-confirm" style="display:none;width:100%;margin-top:10px;" onclick="confirmIOSBackupSaved()">Я зберіг копію у «Файли»</button>
+</aside>
+<aside class="ios-storage-notice" id="ios-restore-notice" role="status" style="display:none;border-color:rgba(59,130,246,.65);">
+  <strong style="color:#93c5fd;">Є записи з Safari?</strong>
+  <span>Якщо ви зберегли копію перед додаванням іконки, виберіть її зараз. Після вибору дані відновляться в застосунку.</span>
+  <button class="btn btn-courier" style="width:100%;margin-top:10px;" onclick="document.getElementById('import-file').click()">Вибрати копію для відновлення</button>
+  <button class="btn btn-sub" style="width:100%;margin-top:8px;" onclick="dismissIOSRestorePrompt()">Не переносити зараз</button>
 </aside>
 
 <!-- ВКЛАДКА 1: ЗВІТ -->
@@ -434,7 +441,7 @@
 
     <div class="card">
       <h2 style="font-size:17px;margin-bottom:10px;">💾 Резервна копія даних</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Резервна копія - це файл із вашими тарифами та записами. Збережіть його у «Файли» на iPhone або в інше безпечне місце. Дані зберігаються на вашому пристрої.</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Резервна копія - це файл із вашими тарифами та записами. Збережіть його у «Файли» на iPhone або в інше безпечне місце. Для перенесення з Safari чи іншого пристрою натисніть «Відновити» та виберіть файл.</p>
       <div class="storage-status" id="autobackup-status" role="status" aria-live="polite">Перевіряю автоматичне збереження…</div>
       <div class="storage-status" id="storage-protection-status" role="status" aria-live="polite">Перевіряю захист сховища…</div>
       <button class="btn btn-sub" id="storage-protection-retry" style="display:none;width:100%;margin-bottom:10px;" onclick="requestStorageProtection()">🔒 Повторити запит захисту</button>
@@ -460,8 +467,9 @@
       <h3>Перехід між Safari та іконкою на iPhone</h3>
       <ol>
         <li>На iPhone іконка, відкрита як повноекранний вебзастосунок, має окреме сховище від Safari. iOS не переносить туди записи автоматично.</li>
-        <li>Щоб використовувати ті самі дані без ручного перенесення, додавайте сторінку на головний екран як закладку браузера. В iOS 26 вимкніть «Відкривати як вебзастосунок» у вікні додавання. На старіших версіях iOS сторінка відкриватиметься у браузері.</li>
-        <li>Якщо потрібен саме повноекранний режим або він уже встановлений, спершу створіть файл копії в Safari. Після встановлення відкрийте застосунок і відновіть цей файл через «Налаштування» → «Резервна копія даних» → «Відновити».</li>
+        <li>Перед додаванням іконки відкрийте цей застосунок у Safari та натисніть «Створити копію для застосунку». У меню «Поділитися» виберіть «Зберегти у Файли», після збереження підтвердьте це кнопкою.</li>
+        <li>Після першого запуску іконки застосунок один раз запропонує вибрати цей файл. Натисніть «Вибрати копію для відновлення» та вкажіть збережений файл. Далі користуйтеся повноекранним застосунком як зазвичай.</li>
+        <li>Якщо перенесення не потрібно, повідомлення можна закрити. Воно не означає, що сталася помилка.</li>
       </ol>
     </div>
     <div class="card guide-card">
@@ -769,6 +777,7 @@
     try {
       localStorage.setItem('mk_data_v2', snapshot);
       localStorage.setItem('mk_last_saved_at', String(Date.now()));
+      hasValidLocalState = true;
     } catch (err) { alert('Не вдалося зберегти дані у браузері. Перевірте вільне місце та створіть копію файлом.'); }
     storeAutoBackup();
     render();
@@ -842,6 +851,7 @@
         try {
           localStorage.setItem('mk_data_v2', JSON.stringify(state));
           localStorage.setItem('mk_last_saved_at', String(backup.savedAt));
+          hasValidLocalState = true;
         } catch (err) {}
         render();
         setAutoBackupStatus('Знайшов і відновив новішу автоматичну копію на цьому пристрої.', true);
@@ -881,19 +891,45 @@
     checkStorageProtection(true);
   }
 
-  function configureIOSStorageNotice() {
-    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!isIOS) return;
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    const notice = document.getElementById('ios-storage-notice');
-    document.getElementById('ios-storage-notice-text').innerText = standalone
-      ? 'Цей повноекранний режим має окреме сховище від Safari. Перед переходом у Safari створіть копію тут, а в Safari відкрийте «Налаштування» → «Резервна копія даних» → «Відновити».'
-      : 'Щоб записи автоматично залишилися спільними, додавайте сторінку як закладку браузера. У вікні додавання вимкніть «Відкривати як вебзастосунок». Якщо залишити повноекранний режим, iPhone не переносить туди дані Safari.';
-    notice.style.display = 'block';
-    // Older iOS versions use the browser context for a Home Screen bookmark
-    // when the page does not request standalone web-app behavior.
-    document.querySelector('link[rel="manifest"]')?.remove();
-    document.querySelector('meta[name="apple-mobile-web-app-capable"]')?.remove();
+  function isIOSDevice() {
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function isStandaloneApp() {
+    return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  }
+
+  function configureIOSDataTransfer() {
+    if (!isIOSDevice()) return;
+    if (isStandaloneApp()) return;
+    if (localStorage.getItem('mk_ios_transfer_confirmed') === '1') return;
+    document.getElementById('ios-storage-notice-text').innerText = 'Safari та встановлений застосунок мають окремі сховища. Якщо в Safari вже є записи, створіть копію тут перед додаванням іконки. Під час першого запуску іконка запропонує вибрати файл для відновлення.';
+    document.getElementById('ios-storage-notice').style.display = 'block';
+  }
+
+  function showIOSRestorePromptIfNeeded() {
+    if (!isIOSDevice() || !isStandaloneApp() || hasValidLocalState) return;
+    if (localStorage.getItem('mk_ios_restore_prompt_seen') === '1') return;
+    try { localStorage.setItem('mk_ios_restore_prompt_seen', '1'); } catch (err) {}
+    document.getElementById('ios-restore-notice').style.display = 'block';
+  }
+
+  function confirmIOSBackupSaved() {
+    try { localStorage.setItem('mk_ios_transfer_confirmed', '1'); } catch (err) {}
+    document.getElementById('ios-storage-notice').style.display = 'none';
+  }
+
+  function dismissIOSRestorePrompt() {
+    try { localStorage.setItem('mk_ios_restore_prompt_seen', '1'); } catch (err) {}
+    document.getElementById('ios-restore-notice').style.display = 'none';
+  }
+
+  function showTransferFileReady() {
+    const text = document.getElementById('ios-storage-notice-text');
+    if (!text || document.getElementById('ios-storage-notice').style.display === 'none') return;
+    text.innerText = 'Якщо ви вибрали «Зберегти у Файли», натисніть підтвердження нижче. Після першого запуску іконка запропонує відновити цю копію.';
+    document.getElementById('ios-transfer-export').style.display = 'none';
+    document.getElementById('ios-transfer-confirm').style.display = 'flex';
   }
 
   function setPeriod(p) {
@@ -1334,7 +1370,7 @@
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  async function exportBackup() {
+  async function exportBackup(forHomeScreenTransfer = false) {
     const filename = `marshrut-kontrol-${todayStr()}.json`;
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const file = new File([blob], filename, { type: 'application/json' });
@@ -1345,11 +1381,13 @@
           title: 'Резервна копія МаршрутКонтроль',
           text: 'Файл містить ваші тарифи та записи. Щоб зберегти на iPhone, виберіть «Зберегти у Файли».'
         });
-        showBackupHelp('<strong>Копію підготовлено.</strong> У меню «Поділитися» виберіть «Зберегти у Файли», оберіть папку та натисніть «Зберегти». Файл можна буде вибрати тут через кнопку «Відновити».');
+        if (forHomeScreenTransfer || document.getElementById('ios-storage-notice').style.display !== 'none') showTransferFileReady();
+        else showBackupHelp('<strong>Копію підготовлено.</strong> У меню «Поділитися» виберіть «Зберегти у Файли», оберіть папку та натисніть «Зберегти». Файл можна буде вибрати тут через кнопку «Відновити».');
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          showBackupHelp('<strong>Меню закрито.</strong> Якщо ви не вибрали «Зберегти у Файли», копія ще не збережена. Натисніть «Створити копію» та повторіть спробу.');
+          if (forHomeScreenTransfer || document.getElementById('ios-storage-notice').style.display !== 'none') document.getElementById('ios-storage-notice-text').innerText = 'Меню закрито, файл не передано. Натисніть «Створити копію для застосунку» і виберіть «Зберегти у Файли».';
+          else showBackupHelp('<strong>Меню закрито.</strong> Якщо ви не вибрали «Зберегти у Файли», копія ще не збережена. Натисніть «Створити копію» та повторіть спробу.');
           return;
         }
       }
@@ -1359,7 +1397,8 @@
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    showBackupHelp('<strong>Копію створено.</strong> На комп’ютері перевірте папку «Завантаження». Якщо на iPhone відкрився текст із фігурними дужками, натисніть «Поділитися» (квадрат зі стрілкою), виберіть «Зберегти у Файли» та збережіть файл. Для повернення даних натисніть «Відновити» й виберіть цей JSON-файл.');
+    if (forHomeScreenTransfer || document.getElementById('ios-storage-notice').style.display !== 'none') showTransferFileReady();
+    else showBackupHelp('<strong>Копію створено.</strong> На комп’ютері перевірте папку «Завантаження». Якщо на iPhone відкрився текст із фігурними дужками, натисніть «Поділитися» (квадрат зі стрілкою), виберіть «Зберегти у Файли» та збережіть файл. Для повернення даних натисніть «Відновити» й виберіть цей JSON-файл.');
   }
 
   function importBackup(ev) {
@@ -1370,9 +1409,13 @@
       try {
         const imported = JSON.parse(e.target.result);
         if (!imported || typeof imported !== 'object' || !Array.isArray(imported.entries) || !imported.settings || typeof imported.settings !== 'object') throw new Error('Invalid backup');
+        if (state.entries.length > 0 && !confirm('Відновлення замінить записи, які зараз є в цьому застосунку. Продовжити?')) return;
         state = { settings: normalizeSettings(imported.settings), entries: imported.entries };
         migrateLegacyEntries();
         saveState();
+        try { localStorage.setItem('mk_ios_restore_prompt_seen', '1'); } catch (err) {}
+        const restoreNotice = document.getElementById('ios-restore-notice');
+        if (restoreNotice) restoreNotice.style.display = 'none';
         alert('Дані успішно відновлено!');
       } catch { alert('Помилка файлу'); }
     };
@@ -1386,9 +1429,9 @@
   document.getElementById('r-energy-amount').addEventListener('input', updateRefuelTotal);
   document.getElementById('r-price').addEventListener('input', updateRefuelTotal);
   render();
-  configureIOSStorageNotice();
+  configureIOSDataTransfer();
   checkStorageProtection(true);
-  initializeAutoBackup();
+  initializeAutoBackup().then(showIOSRestorePromptIfNeeded);
 
   const offlineStatus = document.getElementById('offline-status');
   if (location.protocol === 'file:') {
