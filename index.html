@@ -114,6 +114,8 @@
   .btn-sub { background: var(--card2); border: 1px solid var(--border); font-size: 14px; padding: 13px; color: var(--text); }
   .backup-help { display:none; margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--card2); color:var(--text); font-size:13px; line-height:1.5; }
   .backup-help strong { display:block; margin-bottom:5px; }
+  .ios-storage-notice { display:none; margin:12px 14px 0; padding:13px; border:1px solid rgba(245,158,11,.55); border-radius:14px; background:var(--card); color:var(--text); font-size:13px; line-height:1.5; }
+  .ios-storage-notice strong { display:block; margin-bottom:5px; color:#fbbf24; }
   .storage-status { margin:10px 0; padding:11px 12px; border:1px solid var(--border); border-radius:12px; background:var(--card2); color:var(--muted); font-size:13px; line-height:1.5; }
   .storage-status.protected { border-color:rgba(16,185,129,.55); color:#a7f3d0; }
   .select-wrap { position:relative; }
@@ -232,6 +234,12 @@
   </div>
   <div id="today-date" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
 </div>
+
+<aside class="ios-storage-notice" id="ios-storage-notice" role="status">
+  <strong>iPhone: збережіть спільний доступ до даних</strong>
+  <span id="ios-storage-notice-text"></span>
+  <button class="btn btn-sub" style="width:100%;margin-top:10px;" onclick="exportBackup()">Зберегти копію перед перенесенням</button>
+</aside>
 
 <!-- ВКЛАДКА 1: ЗВІТ -->
 <div id="tab-report" class="tab active">
@@ -447,6 +455,14 @@
     <div class="card">
       <h2 style="font-size:20px;margin-bottom:8px;">Гайд користувача</h2>
       <p class="guide-intro">Коротко про налаштування, записи, звіти та збереження. Дані залишаються на цьому пристрої й автоматично не синхронізуються з іншими телефонами.</p>
+    </div>
+    <div class="card guide-card">
+      <h3>Перехід між Safari та іконкою на iPhone</h3>
+      <ol>
+        <li>На iPhone іконка, відкрита як повноекранний вебзастосунок, має окреме сховище від Safari. iOS не переносить туди записи автоматично.</li>
+        <li>Щоб використовувати ті самі дані без ручного перенесення, додавайте сторінку на головний екран як закладку браузера. В iOS 26 вимкніть «Відкривати як вебзастосунок» у вікні додавання. На старіших версіях iOS сторінка відкриватиметься у браузері.</li>
+        <li>Якщо потрібен саме повноекранний режим або він уже встановлений, спершу створіть файл копії в Safari. Після встановлення відкрийте застосунок і відновіть цей файл через «Налаштування» → «Резервна копія даних» → «Відновити».</li>
+      </ol>
     </div>
     <div class="card guide-card">
       <h3>1. Налаштуйте авто</h3>
@@ -863,6 +879,21 @@
 
   function requestStorageProtection() {
     checkStorageProtection(true);
+  }
+
+  function configureIOSStorageNotice() {
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isIOS) return;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const notice = document.getElementById('ios-storage-notice');
+    document.getElementById('ios-storage-notice-text').innerText = standalone
+      ? 'Цей повноекранний режим має окреме сховище від Safari. Перед переходом у Safari створіть копію тут, а в Safari відкрийте «Налаштування» → «Резервна копія даних» → «Відновити».'
+      : 'Щоб записи автоматично залишилися спільними, додавайте сторінку як закладку браузера. У вікні додавання вимкніть «Відкривати як вебзастосунок». Якщо залишити повноекранний режим, iPhone не переносить туди дані Safari.';
+    notice.style.display = 'block';
+    // Older iOS versions use the browser context for a Home Screen bookmark
+    // when the page does not request standalone web-app behavior.
+    document.querySelector('link[rel="manifest"]')?.remove();
+    document.querySelector('meta[name="apple-mobile-web-app-capable"]')?.remove();
   }
 
   function setPeriod(p) {
@@ -1355,6 +1386,7 @@
   document.getElementById('r-energy-amount').addEventListener('input', updateRefuelTotal);
   document.getElementById('r-price').addEventListener('input', updateRefuelTotal);
   render();
+  configureIOSStorageNotice();
   checkStorageProtection(true);
   initializeAutoBackup();
 
