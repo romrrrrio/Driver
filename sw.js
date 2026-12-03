@@ -1,8 +1,9 @@
-const CACHE_NAME = 'marshrut-kontrol-shell-v5';
+const CACHE_NAME = 'marshrut-kontrol-shell-v10';
 const APP_ROOT = self.registration.scope;
 const APP_SHELL = [
   APP_ROOT,
   new URL('index.html', APP_ROOT).href,
+  new URL('guide.html', APP_ROOT).href,
   new URL('manifest.webmanifest', APP_ROOT).href,
   new URL('icon.svg', APP_ROOT).href,
   new URL('apple-touch-icon.png', APP_ROOT).href,
