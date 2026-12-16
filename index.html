@@ -936,7 +936,17 @@
     return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   }
 
+  function hasBackupContent() {
+    if (state.entries.length > 0) return true;
+    if (!hasValidLocalState) return false;
+    const canonical = value => value && typeof value === 'object'
+      ? Array.isArray(value) ? value.map(canonical) : Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]))
+      : value;
+    return JSON.stringify(canonical(state.settings)) !== JSON.stringify(canonical(normalizeSettings(DEFAULT_STATE.settings)));
+  }
+
   function configureIOSDataTransfer() {
+    if (!hasBackupContent()) return;
     if (!isIOSDevice()) return;
     if (isStandaloneApp()) return;
     if (localStorage.getItem('mk_ios_transfer_confirmed') === '1') return;
@@ -1485,9 +1495,8 @@
   document.getElementById('r-energy-amount').addEventListener('input', updateRefuelTotal);
   document.getElementById('r-price').addEventListener('input', updateRefuelTotal);
   render();
-  configureIOSDataTransfer();
   checkStorageProtection();
-  initializeAutoBackup().then(showIOSRestorePromptIfNeeded);
+  initializeAutoBackup().then(() => { configureIOSDataTransfer(); showIOSRestorePromptIfNeeded(); });
 
   const offlineStatus = document.getElementById('offline-status');
   if (location.protocol === 'file:') {
@@ -1547,13 +1556,17 @@
 <dialog id="mk-telegram-choice" aria-labelledby="mk-telegram-title" style="max-width:min(420px,calc(100% - 32px));width:100%;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--text);padding:20px;box-sizing:border-box;">
  <div style="display:flex;align-items:start;justify-content:space-between;gap:12px"><h2 id="mk-telegram-title" style="margin:0">МаршрутКонтроль у Telegram</h2><button type="button" id="mk-choice-close" class="btn btn-sub" aria-label="Закрити">×</button></div>
  <p>Тепер можна відкривати застосунок у Telegram. Вебверсія й далі доступна.</p>
- <p>Щоб перенести записи, спочатку створіть резервну копію тут. У Telegram відкрийте «Налаштування» → «Відновити» та виберіть файл.</p>
- <div style="display:grid;gap:8px"><button type="button" class="btn btn-sub" id="mk-choice-backup">Створити резервну копію</button>
+ <p id="mk-choice-transfer-note" hidden>Щоб перенести записи, спочатку створіть резервну копію тут. У Telegram відкрийте «Налаштування» → «Відновити» та виберіть файл.</p>
+ <div style="display:grid;gap:8px"><button type="button" class="btn btn-sub" id="mk-choice-backup" hidden style="display:none">Створити резервну копію</button>
  <a class="telegram-guide-link" style="text-align:center" href="https://t.me/MarshrutKontrolAccessBot/marshrut" target="_blank" rel="noopener" id="mk-choice-open">Перейти в Telegram</a>
  <button type="button" class="btn btn-sub" id="mk-choice-moved">Вже перейшов</button>
  <button type="button" class="btn btn-sub" id="mk-choice-stay">Мені зручніше тут</button></div>
  </dialog>
  <script>(()=>{const d=document.getElementById('mk-telegram-choice'),key='mk_telegram_choice_20261216';
+ const showBackup=hasBackupContent();
+ document.getElementById('mk-choice-transfer-note').hidden=!showBackup;
+ const backupButton=document.getElementById('mk-choice-backup');
+ backupButton.hidden=!showBackup; backupButton.style.display=showBackup?'':'none';
  let dismissed=false;try{dismissed=Boolean(localStorage.getItem(key));}catch(_){}
  function close(choice){try{localStorage.setItem(key,choice);}catch(_){} if(d.open)d.close();else d.hidden=true;}
  document.getElementById('mk-choice-close').onclick=()=>close('closed');
