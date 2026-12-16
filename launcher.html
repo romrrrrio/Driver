@@ -21,6 +21,10 @@
 <p id="intro">Створіть значок для швидкого запуску Telegram-застосунку.</p>
 <section id="steps">
 <b>На iPhone через Safari</b>
+<p>Якщо сторінка відкрилася у браузері Telegram, скопіюйте адресу та вставте її в Safari.</p>
+<button type="button" id="copy" style="border:1px solid #64748b;border-radius:10px;background:#273549;color:#fff;padding:10px 14px;font:inherit">Скопіювати адресу</button>
+<input id="address" aria-label="Адреса сторінки" readonly value="https://romrrrrio.github.io/Driver/launcher.html" style="width:100%;margin-top:8px;background:#0f172a;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:8px;font-size:14px">
+<p id="copy-status" role="status"></p>
 <ol><li>Відкрийте цю сторінку в Safari.</li><li>Натисніть «Поширити».</li><li>Оберіть «На початковий екран» і натисніть «Додати».</li><li>Відкрийте новий значок і підтвердьте перехід у Telegram, якщо система попросить.</li></ol>
 <small>Значок відкриває Telegram. Ваші записи залишаються у Telegram-застосунку.</small>
 </section>
@@ -29,6 +33,13 @@
 <script>
 (() => {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const address = document.querySelector('#address');
+  address.addEventListener('click', () => address.select());
+  document.querySelector('#copy').addEventListener('click', async () => {
+    const status = document.querySelector('#copy-status');
+    try { await navigator.clipboard.writeText(address.value); status.textContent = 'Адресу скопійовано.'; }
+    catch (_) { address.focus(); address.select(); status.textContent = 'Скопіюйте виділену адресу вручну.'; }
+  });
   if (!standalone) {
     document.querySelector('#open').href = 'https://t.me/MarshrutKontrolAccessBot?startapp';
     return;
