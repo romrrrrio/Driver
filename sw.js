@@ -1,14 +1,19 @@
-const CACHE_NAME = 'marshrut-kontrol-shell-v13';
+const CACHE_NAME = 'marshrut-kontrol-shell-v20';
 const APP_ROOT = self.registration.scope;
 const APP_SHELL = [
   APP_ROOT,
   new URL('index.html', APP_ROOT).href,
+  new URL('finance.js', APP_ROOT).href,
+  new URL('wallet.js', APP_ROOT).href,
   new URL('guide.html', APP_ROOT).href,
   new URL('manifest.webmanifest', APP_ROOT).href,
   new URL('icon.svg', APP_ROOT).href,
   new URL('apple-touch-icon.png', APP_ROOT).href,
   new URL('icon-192.png', APP_ROOT).href,
-  new URL('icon-512.png', APP_ROOT).href
+  new URL('icon-512.png', APP_ROOT).href,
+  new URL('mk-icon-180.png', APP_ROOT).href,
+  new URL('mk-icon-192.png', APP_ROOT).href,
+  new URL('mk-icon-512.png', APP_ROOT).href
 ];
 
 self.addEventListener('install', event => {
@@ -43,7 +48,9 @@ self.addEventListener('fetch', event => {
         if (response && response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
-          await cache.put(APP_ROOT, response.clone());
+          if (url.pathname === new URL(APP_ROOT).pathname || url.pathname === new URL('index.html', APP_ROOT).pathname) {
+            await cache.put(APP_ROOT, response.clone());
+          }
         }
         return response;
       } catch {
@@ -73,3 +80,4 @@ self.addEventListener('fetch', event => {
     }
   })());
 });
+
