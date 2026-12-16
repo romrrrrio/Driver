@@ -223,6 +223,22 @@
   .guide-card ul,.guide-card ol { margin:8px 0 0; padding-left:22px; }
   .guide-card li { margin:7px 0; font-size:14px; line-height:1.5; }
   .guide-note { margin-top:12px; padding:11px 12px; border-left:3px solid var(--blue); border-radius:8px; background:var(--card2); font-size:13px; line-height:1.5; }
+
+  /* Keep both comparison columns and long amounts inside the viewport. */
+  .split-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .split-grid.fuel-grid { grid-template-columns:minmax(0,1fr); }
+  .split-col,.card,.container,.modal-box { min-width:0; }
+  .split-title,.split-line,.split-net { gap:6px 10px; flex-wrap:wrap; }
+  .split-line > *, .split-net > * { min-width:0; overflow-wrap:anywhere; }
+  .split-line > b,.split-net > span:last-child { text-align:right; }
+  .modal-box { max-height:90vh; max-height:90dvh; overflow-x:hidden; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+  .nav-item { min-width:0; overflow-wrap:anywhere; text-align:center; line-height:1.15; }
+  @media (max-width:520px) {
+    .split-grid { grid-template-columns:minmax(0,1fr); }
+    .split-col { padding:12px; }
+    .nav-item { font-size:clamp(9px,2.6vw,12px); padding:4px 1px; }
+    .nav-icon { font-size:18px; }
+  }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js?65"></script><script>window.__mkTgScope = /^\d+$/.test(String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "")) ? String(window.Telegram.WebApp.initDataUnsafe.user.id) : "guest";</script></head>
 <body>
@@ -471,11 +487,11 @@
 <section class="card guide-card" id="entries"><h2>2. Додайте запис</h2>
 <ul><li><b>Кур’єр:</b> внесіть касу, чайові, пробіг, години й точки. «Компенсує компанія» означає, що пальне не враховується у ваших витратах. «Без компенсації» означає, що вартість пального враховується у витратах.</li><li><b>Таксі:</b> внесіть касу після комісії, пробіг і години. Витрата енергії береться з налаштувань авто таксі.</li><li><b>Заправка або заряджання:</b> оберіть напрямок, вид пального, кількість, ціну та назву станції. Для кур’єра вкажіть компенсацію.</li><li><b>Витрата:</b> спочатку виберіть напрямок, потім відповідну категорію. Для «Інше» вкажіть назву або примітку.</li></ul></section>
 <section class="card guide-card" id="home"><h2>3. Головна</h2><p>На головній видно заробіток за змінами після робочих витрат, пробіг, показники за кілометр і годину та порівняння кур’єра й таксі. Оберіть день, тиждень або місяць.</p><p>Калькулятор використовує витрату й ціну з налаштувань авто таксі. Якщо сума замовлення вже після комісії, вкажіть 0%.</p></section>
-<section class="card guide-card" id="wallet"><h2>4. Гаманець</h2><p>Тут видно вільні кошти, заощадження та загальний баланс. За потреби задайте початковий баланс у нижній частині вкладки.</p>
+<section class="card guide-card" id="wallet"><p>Заробіток після всіх витрат у гаманці збігається з головною за той самий період. Він враховує пальне за змінами, компенсацію та особисті витрати. Рух коштів за заправками показано окремо.</p><h2>4. Гаманець</h2><p>Тут видно вільні кошти, заощадження та загальний баланс. За потреби задайте початковий баланс у нижній частині вкладки.</p>
 <ul><li>Додавайте зарплату, аванс та інші надходження. Особисті витрати можна записати окремо.</li><li>У фінансовій аналітиці оберіть період і розгорніть категорії, рух коштів або заправки за напрямками.</li><li>«Відкласти залишок, почати новий місяць» розрахує залишок завершеного місяця й після підтвердження перенесе його в заощадження.</li><li>«Переказати на баланс місяця» повертає кошти із заощаджень для витрат. Загальний баланс від переказу не змінюється.</li></ul>
 <div class="note">Поповнення рахунку агрегатора обліковується окремо. Баланс агрегатора не входить до загального балансу гаманця.</div></section>
 <section class="card guide-card" id="history"><h2>5. Історія</h2><p>Відкрийте «Історію». Олівець змінює запис, хрестик видаляє його після підтвердження. Після зміни підсумки перераховуються.</p></section>
-<section class="card guide-card"><h2>Доступ у Telegram</h2><p>Відкривайте застосунок кнопкою «МаршрутКонтроль» у чаті бота або кнопкою запуску в його профілі. Пряме посилання можна зберегти в «Збережених повідомленнях».</p><p><a href="https://t.me/MarshrutKontrolAccessBot?startapp">Відкрити МаршрутКонтроль</a></p><p>Синхронізація за бажанням доступна в «Налаштуваннях» у розділі «Резервна копія в Telegram».</p></section>
+<section class="card guide-card"><h2>Доступ у Telegram</h2><p>Для швидкого запуску додайте значок на головний екран. Якщо підказка залишилася, натисніть «Вже додав».</p><p>Відкривайте застосунок кнопкою «МаршрутКонтроль» у чаті бота або кнопкою запуску в його профілі. Пряме посилання можна зберегти в «Збережених повідомленнях».</p><p><a href="https://t.me/MarshrutKontrolAccessBot?startapp">Відкрити МаршрутКонтроль</a></p><p>Синхронізація за бажанням доступна в «Налаштуваннях» у розділі «Резервна копія в Telegram».</p></section>
 <section class="card guide-card" id="backup"><h2>6. Збереження даних</h2><p>Записи автоматично зберігаються у сховищі цього браузера. У «Налаштуваннях» → «Резервна копія даних» створіть файл і збережіть його у «Файли» або іншому надійному місці. Для відновлення натисніть «Відновити» та виберіть файл.</p>
 <p>Для перенесення між пристроями за бажанням відкрийте «Резервна копія в Telegram» у налаштуваннях. Спочатку перевірте або імпортуйте копію, потім підтвердьте синхронізацію.</p>
 <div class="note">Браузер може очистити локальне сховище. Окремий файл резервної копії допоможе відновити записи. Не надсилайте його в публічні групи.</div></section>
@@ -782,19 +798,21 @@
         row('Інші витрати','−' + money(group.expenses)) + expenseDetails(group.items.filter(e=>expenseCategory(e)!=='taxi-topup'));
     }
     document.getElementById('fin-ledger').innerHTML =
-      row('Надходження від роботи',money(s.workIncome)) +
+      row('Заробіток кур’єра й таксі',money(s.workIncome)) +
+      row('Пальне за пробігом','−' + money(g.courier.fuel+g.taxi.fuel)) +
+      row('Компенсація пального кур’єра','+' + money(g.courier.refund)) +
+      row('Робочі та нерозподілені витрати','−' + money(s.expenses-g.personal.expenses)) +
+      row('Особисті витрати','−' + money(g.personal.expenses)) +
+      row('Заробіток після всіх витрат',money(resultAfterExpenses(g)),'fin-total') +
+      '<details class="fin-detail"><summary>Деталі особистих витрат</summary>' + expenseDetails(g.personal.items) + '</details>' +
+      '<details class="fin-detail"><summary>Рух коштів за заправками</summary>' +
       row('Зарплата, аванс та інші надходження',money(s.otherIncome)) +
       row('Отримана компенсація заправок',money(s.returnedFuel)) +
       row('Заправки та заряджання','−' + money(s.paidFuel)) +
-      row('Робочі та нерозподілені витрати','−' + money(s.expenses-g.personal.expenses)) +
-      row('Особисті витрати','−' + money(g.personal.expenses)) +
-      '<details class="fin-detail"><summary>Деталі особистих витрат</summary>' + expenseDetails(g.personal.items) + '</details>' +
-      row('Результат після всіх витрат',money(s.wallet),'fin-total') +
+      row('Результат записаних рухів',money(s.wallet)) +
       row('Поповнення рахунку таксі, окремо',money(s.transfers)) +
-      '<details class="fin-detail"><summary>Оцінка за витраченим пальним</summary>' +
-      row('Пальне за пробігом після компенсації','−' + money(s.fuel)) +
-      row('Результат за витраченим пальним',money(s.net)) + '</details>' +
-      '<p class="fin-muted">Підсумок рахується за записаними надходженнями, заправками та іншими витратами. Поповнення рахунку таксі є переказом і показується окремо. Оцінка пального за пробігом не віднімається вдруге. Каса таксі враховується після комісії.</p>';
+      '<p class="fin-muted">Рух коштів враховує оплачені заправки за датою. Заробіток вище враховує пальне за змінами. Ці суми можуть відрізнятися через дати заправок і компенсацій.</p></details>' +
+      '<p class="fin-muted">Заробіток розраховано так само, як на головній, за той самий період. Каса таксі вже після комісії. Поповнення рахунку таксі є переказом.</p>';
     document.getElementById('fin-unassigned').innerHTML =
       row('Спільні витрати',money(g.shared.expenses)) + expenseDetails(g.shared.items) +
       row('Не розподілено',money(g.unassigned.expenses)) + expenseDetails(g.unassigned.items) +
@@ -826,7 +844,7 @@
   function initFinance() {
     financeWeek = weekStart(todayStr());
     const style = document.createElement('style');
-    style.textContent = '.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row b,.fin-detail summary b{white-space:nowrap}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:right}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
+    style.textContent = '.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row span,.fin-row b{min-width:0;overflow-wrap:anywhere}.fin-row b{text-align:right}.fin-detail summary b{float:none;white-space:normal;margin-left:6px}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:none}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
     document.head.appendChild(style);
     document.getElementById('btn-month').insertAdjacentHTML('beforebegin','<button class="period-btn" id="btn-week" onclick="setPeriod(\'week\')">За тиждень</button>');
     document.getElementById('month-controls').insertAdjacentHTML('afterend','<div class="period-picker" id="week-controls" style="display:none"><label for="report-week">Оберіть будь-який день тижня</label><input class="period-input" id="report-week" type="date" onchange="Finance.selectWeek()"><button class="period-btn" onclick="goToCurrentPeriod()">Цей тиждень</button></div>');
@@ -1119,7 +1137,8 @@
     const today = todayStr(), month = today.slice(0,7), entries = state.entries.filter(e=>String(e.date||'').startsWith(month) && e.date<=today);
     const result = Finance.summary(entries);
     document.getElementById('wallet-month-summary').innerHTML =
-      '<div class="fin-row"><span>Результат місяця після витрат</span><b>'+esc(fmt(result.wallet))+'</b></div>'+
+      '<div class="fin-row"><span>Заробіток після всіх витрат</span><b>'+esc(fmt(Finance.resultAfterExpenses(result.groups)))+'</b></div>'+
+      '<div class="fin-row"><span>Рух коштів за місяць</span><b>'+esc(fmt(result.wallet))+'</b></div>'+
       '<p class="fin-muted">Рахується з початку календарного місяця. Перекази в заощадження не є доходом чи витратою.</p>';
   }
   function showReport() {
@@ -2325,7 +2344,7 @@
     try { app.checkHomeScreenStatus(result => {
       status = result;
       if (result === 'added') mark();
-      if (result === 'missed' && installed !== 'launcher') { installed = ''; write(''); card.hidden = false; }
+      if (result === 'missed' && !['launcher','manual'].includes(installed)) { installed = ''; write(''); card.hidden = false; }
     }); } catch (_) {}
   }
   function fallback() {
@@ -2358,6 +2377,12 @@
     app.onEvent('homeScreenAdded', mark);
     app.onEvent('activated', check);
   }
+  const done = document.createElement('button');
+  done.type = 'button'; done.className = 'btn btn-sub';
+  done.textContent = 'Вже додав';
+  done.style.cssText = 'width:100%;margin-top:8px';
+  done.onclick = () => { installed = 'manual'; write(installed); card.hidden = true; };
+  card.append(done);
   const reset = document.createElement('button');
   reset.type = 'button'; reset.className = 'btn btn-sub';
   reset.textContent = 'Показати додавання значка';
