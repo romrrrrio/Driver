@@ -1,9 +1,10 @@
-const CACHE_NAME = 'marshrut-kontrol-shell-v12';
+const CACHE_NAME = 'marshrut-kontrol-shell-v13';
 const APP_ROOT = self.registration.scope;
 const APP_SHELL = [
   APP_ROOT,
   new URL('index.html', APP_ROOT).href,
   new URL('guide.html', APP_ROOT).href,
+  new URL('guide/', APP_ROOT).href,
   new URL('manifest.webmanifest', APP_ROOT).href,
   new URL('icon.svg', APP_ROOT).href,
   new URL('apple-touch-icon.png', APP_ROOT).href,
@@ -43,7 +44,9 @@ self.addEventListener('fetch', event => {
         if (response && response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
-          await cache.put(APP_ROOT, response.clone());
+          if (url.pathname === new URL(APP_ROOT).pathname || url.pathname === new URL('index.html', APP_ROOT).pathname) {
+            await cache.put(APP_ROOT, response.clone());
+          }
         }
         return response;
       } catch {
