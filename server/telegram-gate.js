@@ -72,6 +72,16 @@ async function metricsRequest(request, env, path) {
     const user = await verifyMiniApp(input.initData, env);
     if (!user) return metricResponse({error:'unauthorized'},401);
     if (!env.USAGE_METRICS) return metricResponse({error:'storage_unavailable'},503);
+    if (path === '/metrics/session') {
+      if (input.count !== false) {
+        const day = kyivDay();
+        const key = 'a:'+day+':'+await metricPseudonym(user.id,env);
+        if (!await env.USAGE_METRICS.get(key)) await env.USAGE_METRICS.put(key,'1',{expirationTtl:METRICS_TTL});
+      }
+      let owner = false;
+      try { owner = await isChannelOwner(user.id,env); } catch (_) {}
+      return metricResponse({owner});
+    }
     if (path === '/metrics/event') {
       const day = kyivDay();
       const key = 'a:'+day+':'+await metricPseudonym(user.id,env);
@@ -116,7 +126,7 @@ const MEMBER_STATUSES = new Set(['creator', 'administrator', 'member']);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/metrics/event' || url.pathname === '/metrics/admin' || url.pathname === '/metrics/web-event') {
+    if (url.pathname === '/metrics/event' || url.pathname === '/metrics/admin' || url.pathname === '/metrics/web-event' || url.pathname === '/metrics/session') {
       return metricsRequest(request, env, url.pathname);
     }
 
@@ -158,7 +168,7 @@ async function onMessage(message, env) {
         await sendMessage(env, message.chat.id, 'Статистика використання МаршрутКонтроль', {
           inline_keyboard: [[{text:'Відкрити адмінпанель', url:'https://t.me/MarshrutKontrolAccessBot/marshrut?startapp=stats'}]]
         });
-      } else await sendMessage(env, message.chat.id, 'Ця команда доступна власнику каналу.');
+      }
     } catch {
       await sendMessage(env, message.chat.id, 'Не вдалося відкрити статистику. Спробуйте пізніше.');
     }
