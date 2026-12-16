@@ -2409,7 +2409,91 @@
   card.hidden = installed;
   check();
 })();
-</script></body>
+</script><script>
+(() => {
+  const app = window.Telegram?.WebApp;
+  if (!app?.initData) return;
+  const api = 'https://marshrutkontrol-gate.allayarovromario.workers.dev';
+  const key = 'mk_usage_consent_v1_' + (window.__mkTgScope || 'guest');
+  const read = () => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  const write = value => { try { localStorage.setItem(key, value); } catch (_) {} };
+  let choice = read();
+  let sent = false;
+  async function call(path) {
+    const response = await fetch(api + path, {
+      method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({initData:app.initData}), credentials:'omit'
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }
+  const settings = document.getElementById('tab-settings');
+  const home = document.getElementById('tab-report');
+  const box = document.createElement('section');
+  box.className = 'card';
+  box.style.cssText = 'margin:12px 0;padding:14px;overflow-wrap:anywhere';
+  box.innerHTML = '<b>Статистика використання</b><p class="fin-muted">За бажанням дозвольте рахувати активні облікові записи. На Cloudflare передається підпис Telegram для перевірки. Зберігаються лише код облікового запису та дата відкриття до 90 днів. Фінансові записи й ім’я не зберігаються.</p><p class="mk-usage-status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Вимкнути</button></div>';
+  settings?.append(box);
+  let banner;
+  function refresh(message) {
+    box.querySelector('.mk-usage-status').textContent = message || (choice === 'yes' ? 'Участь увімкнено.' : choice === 'no' ? 'Участь вимкнено.' : 'Вибір ще не зроблено.');
+    if (banner) banner.hidden = !!choice;
+  }
+  async function record() {
+    if (choice !== 'yes' || sent) return;
+    try { await call('/metrics/event'); sent = true; }
+    catch (_) { refresh('Статистику зараз не вдалося надіслати. Спробуємо під час наступного відкриття.'); }
+  }
+  function choose(value) {
+    choice = value; write(value); refresh(); if (value === 'yes') record();
+  }
+  box.querySelectorAll('[data-choice]').forEach(b => b.onclick = () => choose(b.dataset.choice));
+  if (!choice && home) {
+    banner = document.createElement('aside');
+    banner.className = 'card';
+    banner.style.cssText = 'margin:12px 0;padding:14px';
+    banner.innerHTML = '<b>Допомогти зі статистикою?</b><p class="fin-muted">Дозвольте враховувати відкриття застосунку без фінансових записів. Деталі є в налаштуваннях.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Ні, дякую</button></div>';
+    home.prepend(banner);
+    banner.querySelectorAll('[data-choice]').forEach(b => b.onclick = () => choose(b.dataset.choice));
+  }
+  refresh(); record();
+  if (app.initDataUnsafe?.start_param !== 'stats') return;
+  const dialog = document.createElement('dialog');
+  dialog.style.cssText = 'width:min(440px,calc(100% - 24px));max-height:80vh;overflow:auto;border:1px solid #475569;border-radius:16px;background:#202c3c;color:#f1f5f9;padding:18px';
+  dialog.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b style="font-size:20px">Адмінпанель</b><button type="button" class="btn btn-sub">Закрити</button></div><div class="mk-stats-body" style="margin-top:12px">Завантаження статистики...</div>';
+  document.body.append(dialog);
+  dialog.querySelector('button').onclick = () => dialog.close();
+  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open','');
+  const content = dialog.querySelector('.mk-stats-body');
+  call('/metrics/admin').then(data => {
+    content.textContent = '';
+    const note = document.createElement('p');
+    note.textContent = 'Унікальні Telegram-акаунти, які погодилися на статистику. Періоди включають сьогодні за київським часом.';
+    content.append(note);
+    for (const [label, count] of [['Сьогодні',data.today],['Останні 7 днів',data.week],['Останні 30 днів',data.month]]) {
+      const row = document.createElement('p');
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:8px;padding:10px;background:#2b394c;border-radius:8px';
+      const name = document.createElement('span'), number = document.createElement('b');
+      name.textContent = label; number.textContent = String(count); row.append(name,number); content.append(row);
+    }
+    const details = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = 'Активність за днями'; details.append(summary);
+    for (const item of data.days) {
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;padding:5px 0';
+      const day = document.createElement('span'), n = document.createElement('b');
+      day.textContent = item.day; n.textContent = String(item.users); row.append(day,n); details.append(row);
+    }
+    content.append(details);
+    const caveat = document.createElement('p');
+    caveat.textContent = 'Дані починають збиратися після згоди користувачів. Один акаунт може користуватися кількома пристроями.';
+    content.append(caveat);
+  }).catch(error => {
+    content.textContent = error.message === '403' ? 'Доступ має лише власник каналу.' : 'Статистика недоступна. Спробуйте відкрити панель пізніше.';
+  });
+})();
+
+</script>
+</body>
 </html>
 
 
