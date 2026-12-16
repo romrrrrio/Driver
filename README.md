@@ -1,5 +1,9 @@
 # МаршрутКонтроль
 
+[![МаршрутКонтроль](marketing-cover.png)](https://t.me/MarshrutKontrolNews)
+
+**[Підписатися на канал](https://t.me/MarshrutKontrolNews)**
+
 Безкоштовний облік заробітку й витрат для водіїв таксі та кур’єрів. Записуйте зміни, пробіг, пальне, оренду й особисті витрати та переглядайте, скільки залишається після витрат.
 
 [Відкрити вебверсію](https://romrrrrio.github.io/Driver/) · [Версія в Telegram](https://t.me/MarshrutKontrolAccessBot/marshrut) · [Канал з оновленнями](https://t.me/MarshrutKontrolNews)
