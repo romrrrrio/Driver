@@ -1482,18 +1482,15 @@
   const preference = 'mk_usage_consent_v1_' + (window.__mkTgScope || 'guest');
   call('/metrics/session',{initData:app.initData,count:read(preference)!=='no'}).then(session => {
     if (!session.owner) return;
-    const nav = document.querySelector('.nav');
-    if (!nav) return;
-    const page = document.createElement('div');
-    page.id = 'tab-stats'; page.className = 'tab';
-    page.innerHTML = '<div class="container"><section class="card" style="padding:16px"><h2>Статистика</h2><div class="mk-owner-content"></div><button type="button" class="btn btn-sub mk-owner-refresh" style="width:100%;margin-top:12px">Оновити</button></section></div>';
-    nav.before(page);
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'nav-item';
-    button.innerHTML = '<span class="nav-icon" aria-hidden="true">▥</span>Статистика';
-    nav.append(button);
+    const settings = document.querySelector('#tab-settings .container');
+    if (!settings) return;
+    const page = document.createElement('details');
+    page.id = 'mk-owner-statistics'; page.className = 'card';
+    page.style.cssText = 'padding:16px;margin:12px 0;scroll-margin-top:12px';
+    page.innerHTML = '<summary style="cursor:pointer;font-weight:700">Статистика</summary><div class="mk-owner-content"></div><button type="button" class="btn btn-sub mk-owner-refresh" style="width:100%;margin-top:12px">Оновити</button>';
+    settings.append(page);
     const content = page.querySelector('.mk-owner-content');
-    let loading = false;
+    let loading = false, loaded = false;
     async function refresh() {
       if (loading) return;
       loading = true;
@@ -1514,12 +1511,18 @@
         note.className = 'fin-muted';
         note.textContent = 'Один акаунт Telegram може мати кілька пристроїв. У вебверсії один пристрій може мати кілька браузерів. Попередні відмови від статистики враховано.';
         content.append(note);
+        loaded = true;
       } catch (_) { content.textContent = 'Не вдалося завантажити статистику. Спробуйте ще раз.'; }
       finally { loading = false; }
     }
-    button.onclick = () => { switchTab('stats',button); refresh(); };
+    page.addEventListener('toggle', () => { if (page.open && !loaded) refresh(); });
     page.querySelector('.mk-owner-refresh').onclick = refresh;
-    if (app.initDataUnsafe?.start_param === 'stats') button.click();
+    if (app.initDataUnsafe?.start_param === 'stats') {
+      switchTab('settings');
+      page.open = true;
+      refresh();
+      page.scrollIntoView({block:'start'});
+    }
   }).catch(()=>{});
 })();
 
