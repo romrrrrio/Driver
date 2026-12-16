@@ -628,12 +628,27 @@
     if (currentPeriod === 'month') return date.startsWith(reportMonth);
     return date >= financeWeek && date <= weekEnd(financeWeek);
   }
-  function expenseService(e) {
-    if (e.category === 'taxi-topup') return 'taxi';
-    if (Object.prototype.hasOwnProperty.call(services, e.service)) return e.service;
-    return personalCategories.includes(e.category) ? 'personal' : 'unassigned';
+  // Older backups stored free-text names without a service or category.
+  // Resolve them for display only. Keep the original records unchanged.
+  function expenseCategory(e) {
+    if (e.category && e.category !== 'other' && Object.prototype.hasOwnProperty.call(names,e.category)) return e.category;
+    const name = String(e.name || e.category || '').trim().toLocaleLowerCase('uk-UA');
+    const matches = [
+      [/^(продукти|продукты)(\s|$)/,'groceries'], [/^(кава|кофе)(\s|$)/,'coffee'],
+      [/^(обід|обед)(\s|$)/,'lunch'], [/^(мийка|мойка)(\s|$)/,'wash'],
+      [/^оренда авто(\s|$)/,'rent'], [/^(квартплата)(\s|$)/,'housing'],
+      [/^(поповнення|пополнение) (таксі|такси|уклон|онтаксі|онтакси|uклон|bolt|uber)(\s|$)/,'taxi-topup']
+    ];
+    for (const [pattern,category] of matches) if (pattern.test(name)) return category;
+    return e.category || 'other';
   }
-  function categoryName(e) { return names[e.category] || (e.category ? String(e.category) : names.other); }
+  function expenseService(e) {
+    const category = expenseCategory(e);
+    if (category === 'taxi-topup') return 'taxi';
+    if (Object.prototype.hasOwnProperty.call(services, e.service)) return e.service;
+    return personalCategories.includes(category) ? 'personal' : 'unassigned';
+  }
+  function categoryName(e) { const category=expenseCategory(e); return names[category] || String(category); }
   function shiftIncome(e) {
     return num(e.gross) + num(e.tips) + (e.type === 'courier' ? num(e.pointIncome) + num(e.kmCompensation) : 0);
   }
@@ -664,7 +679,7 @@
       } else if (e.type === 'expense') {
         const g = groups[expenseService(e)], amount = num(e.amount);
         g.items.push(e);
-        if (e.category === 'taxi-topup') transfers += amount;
+        if (expenseCategory(e) === 'taxi-topup') transfers += amount;
         else g.expenses += amount;
         cashExpenses += amount;
         cashItems.push({date:e.date,label:categoryName(e) + (e.name ? ' · ' + e.name : ''),amount:-amount});
@@ -693,7 +708,7 @@
     if (!items.length) return '<p class="fin-muted">Додаткових витрат немає.</p>';
     const by = new Map();
     for (const e of items) {
-      const key = e.category === 'other' && e.name ? 'Інше · ' + e.name : categoryName(e);
+      const key = expenseCategory(e) === 'other' && e.name ? 'Інше · ' + e.name : categoryName(e);
       if (!by.has(key)) by.set(key,[]);
       by.get(key).push(e);
     }
@@ -726,7 +741,7 @@
     document.getElementById('total-net').innerText = money(workResult);
     document.getElementById('extra-expenses-total').innerText = '−' + money(s.expenses);
     document.getElementById('report-expense-details').innerHTML =
-      expenseDetails(entries.filter(e=>e.type==='expense' && e.category!=='taxi-topup'));
+      expenseDetails(entries.filter(e=>e.type==='expense' && expenseCategory(e)!=='taxi-topup'));
     const prior = previousPeriod(), priorEntries = state.entries.filter(prior.matches);
     const comparison = document.getElementById('period-comparison');
     if (!entries.length) comparison.textContent = 'За обраний період немає записів для порівняння.';
@@ -754,7 +769,7 @@
       const box = document.getElementById('fin-'+service);
       box.innerHTML = row('Пальне витрачено',money(group.fuel)) +
         (service === 'courier' ? row('Компенсація пального',money(group.refund)) : '') +
-        row('Інші витрати','−' + money(group.expenses)) + expenseDetails(group.items.filter(e=>e.category!=='taxi-topup'));
+        row('Інші витрати','−' + money(group.expenses)) + expenseDetails(group.items.filter(e=>expenseCategory(e)!=='taxi-topup'));
     }
     document.getElementById('fin-ledger').innerHTML =
       row('Надходження від роботи',money(s.workIncome)) +
@@ -922,7 +937,7 @@
     if (e.type === 'expense') {
       const service = expenseService(e);
       document.getElementById('e-service').value = service;
-      fillCategories(service,e.category || 'other',true);
+      fillCategories(service,expenseCategory(e),true);
       financeCategoryChange();
     }
   }
@@ -947,7 +962,7 @@
   window.Finance = {init:initFinance, render:renderFinance, summary, inPeriod, periodControls:financePeriodControls,
     currentWeek:()=>{ financeWeek=weekStart(todayStr()); document.getElementById('report-week').value=financeWeek; },
     selectWeek:selectFinanceWeek, openModal:financeOpenModal, editEntry:financeEditEntry, saveEntry:financeSaveEntry,
-    refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, shiftNet, reimbursed };
+    refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, expenseCategory, expenseService, expenseDetails, shiftNet, reimbursed };
 })();
 </script>
 <script>(() => {
@@ -1043,7 +1058,10 @@
     const ledger=document.getElementById('fin-ledger').closest('.card');
     const fuel=document.getElementById('c-fuel-used-liters').closest('.card');
     const refuels=document.getElementById('report-refuels').closest('.card');
-    target.append(ledger,document.getElementById('home-expense-detail'),refuels,fuel);
+    const expenses=document.createElement('div');
+    expenses.className='card';
+    expenses.innerHTML='<h3 style="font-size:16px">Витрати за період</h3><div id="wallet-expense-list"></div>';
+    target.append(expenses,ledger,document.getElementById('home-expense-detail'),refuels,fuel);
   }
   function selectPeriod(period) { setPeriod(period); }
   function selectDate() {
@@ -1060,6 +1078,22 @@
   function renderAppPeriod() { setPeriod(currentPeriod); }
   function showAnalytics() { document.getElementById('wallet-analytics').scrollIntoView({behavior:'smooth',block:'start'}); }
   function render() {
+    const expenses=state.entries.filter(e=>e.type==='expense' && Finance.inPeriod(e));
+    const total=expenses.reduce((sum,e)=>sum+n(e.amount),0);
+    const groups=[['taxi','Таксі'],['courier','Кур’єр'],['personal','Особисті'],['shared','Спільні'],['unassigned','Без напрямку']];
+    const expenseList=document.getElementById('wallet-expense-list');
+    expenseList.innerHTML='<div class="fin-row"><span>Усі записи витрат ('+expenses.length+')</span><b>'+esc(fmt(total))+'</b></div>'+
+      '<p class="fin-muted">Поповнення рахунку таксі показано серед записів окремо як переказ.</p>'+
+      groups.map(([service,label])=>{
+        const items=expenses.filter(e=>Finance.expenseService(e)===service);
+        if (!items.length) return '';
+        const amount=items.reduce((sum,e)=>sum+n(e.amount),0);
+        return '<details class="fin-detail"><summary>'+esc(label)+' ('+items.length+') <b>'+esc(fmt(amount))+'</b></summary>'+
+          items.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e=>
+            '<div class="fin-row"><span>'+esc(String(e.date||'').split('-').reverse().join('.')+' · '+Finance.categoryName(e)+(e.name?' · '+e.name:''))+
+            '</span><b>'+esc(fmt(e.amount))+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+state.entries.indexOf(e)+')">✎</button></div>').join('')+
+          (service==='unassigned'?'<p class="fin-muted">Відредагуйте запис, щоб вказати напрямок. Ці суми вже враховані в загальному результаті.</p>':'')+'</details>';
+      }).join('')+(expenses.length?'':'<p class="fin-muted">За обраний період записів витрат немає. Спробуйте обрати місяць.</p>');
     document.querySelectorAll('[data-wallet-period]').forEach(b=>b.classList.toggle('active',b.dataset.walletPeriod===currentPeriod));
     const date=document.getElementById('wallet-period-date'), monthInput=document.getElementById('wallet-period-month');
     date.style.display=currentPeriod==='month'?'none':'block';
@@ -1334,7 +1368,7 @@
     saveState();
   }
 
-  function migrateLegacyEntries() {
+  function migrateLegacyEntries(persist = true) {
     const addedExpenses = [];
     let changed = false;
     state.entries.forEach(entry => {
@@ -1366,7 +1400,7 @@
       }
     });
     if (addedExpenses.length) state.entries.unshift(...addedExpenses);
-    if (changed && financeStorageReady) {
+    if (changed && persist && financeStorageReady) {
       try { localStorage.setItem(('mk_tg_'+window.__mkTgScope+'_data_v2'), JSON.stringify(state)); } catch (err) {}
     }
   }
@@ -2026,17 +2060,30 @@
     reader.onload = e => {
       try {
         const imported = JSON.parse(e.target.result);
-        if (!imported || typeof imported !== 'object' || !Array.isArray(imported.entries) || !imported.settings || typeof imported.settings !== 'object') throw new Error('Invalid backup');
+        if (!imported || typeof imported !== 'object' || !Array.isArray(imported.entries) ||
+            !imported.settings || typeof imported.settings !== 'object' ||
+            imported.entries.some(item=>!item || typeof item!=='object' || !item.type)) throw new Error('Invalid backup');
         if (state.entries.length > 0 && !confirm('Відновлення замінить записи, які зараз є в цьому застосунку. Продовжити?')) return;
         if (!financeStorageReady) throw new Error('Storage backup unavailable');
-        state = { settings: normalizeSettings(imported.settings), entries: imported.entries };
-        migrateLegacyEntries();
-        saveState();
+        const previous = state;
+        try {
+          state = { settings: normalizeSettings(imported.settings), entries: imported.entries };
+          migrateLegacyEntries(false);
+          if (!saveState()) throw new Error('Local save failed');
+        } catch (error) { state=previous; throw error; }
         try { localStorage.setItem(('mk_tg_'+window.__mkTgScope+'_ios_restore_prompt_seen'), '1'); } catch (err) {}
         const restoreNotice = document.getElementById('ios-restore-notice');
         if (restoreNotice) restoreNotice.style.display = 'none';
-        alert('Дані успішно відновлено!');
-      } catch { alert('Помилка файлу'); }
+        const expenses=state.entries.filter(item=>item.type==='expense');
+        const months=expenses.map(item=>String(item.date||'')).filter(date=>/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date)).sort();
+        if (months.length) {
+          reportMonth=months[months.length-1].slice(0,7);
+          setPeriod('month');
+          switchTab('wallet');
+        }
+        alert('Дані відновлено. Записів витрат: '+expenses.length+(months.length?'. Відкрито гаманець за місяць останньої витрати.':'.'));
+      } catch { alert('Не вдалося відновити копію. Перевірте файл і спробуйте ще раз.'); }
+      finally { ev.target.value=''; }
     };
     reader.readAsText(file);
   }
@@ -2071,6 +2118,40 @@
     return;
   }
   app.ready();
+  const shortcut = document.createElement('details');
+  shortcut.className='card';
+  shortcut.style.margin='12px';
+  shortcut.innerHTML='<summary><b>Доступ з головного екрана</b></summary>'+
+    '<p class="fin-muted" id="tg-shortcut-help">Відкрийте застосунок через бота в Telegram. Посилання можна зберегти в «Збережених повідомленнях».</p>'+
+    '<button class="btn btn-sub" id="tg-shortcut-add" hidden>Додати на головний екран</button>';
+  panel.before(shortcut);
+  const shortcutHelp=shortcut.querySelector('#tg-shortcut-help');
+  const shortcutAdd=shortcut.querySelector('#tg-shortcut-add');
+  const shortcutSupported=typeof app.checkHomeScreenStatus==='function' && typeof app.addToHomeScreen==='function' &&
+    (!app.isVersionAtLeast || app.isVersionAtLeast('8.0'));
+  if (shortcutSupported) {
+    try {
+      app.checkHomeScreenStatus(status=>{
+        if (status==='added') {
+          shortcutHelp.textContent='Іконку вже додано на головний екран.';
+          shortcutAdd.hidden=true;
+        } else if (status==='missed' || status==='unknown') {
+          shortcutHelp.textContent='Натисніть кнопку та підтвердьте додавання в Telegram.';
+          shortcutAdd.hidden=false;
+        } else {
+          shortcutHelp.textContent='На цьому пристрої Telegram не підтримує додавання іконки. Збережіть посилання в «Збережених повідомленнях».';
+        }
+      });
+      shortcutAdd.onclick=()=>{
+        try { app.addToHomeScreen(); }
+        catch (_) { shortcutHelp.textContent='Не вдалося відкрити додавання. Збережіть посилання в «Збережених повідомленнях».'; }
+      };
+      if (app.onEvent) app.onEvent('homeScreenAdded',()=>{
+        shortcutHelp.textContent='Іконку додано на головний екран.';
+        shortcutAdd.hidden=true;
+      });
+    } catch (_) {}
+  }
   panel.innerHTML = '<summary><b>Синхронізація Telegram</b></summary><p id="tg-status" class="fin-muted"></p>' +
     '<button class="btn btn-sub" id="tg-import">Імпортувати файл</button> ' +
     '<button class="btn btn-sub" id="tg-check">Перевірити копію</button> ' +
@@ -2233,3 +2314,5 @@
 })();
 </script></body>
 </html>
+
+
