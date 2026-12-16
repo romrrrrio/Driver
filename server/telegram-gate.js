@@ -61,6 +61,14 @@ async function metricsRequest(request, env, path) {
     const raw = await request.text();
     if (raw.length > 13000) return metricResponse({error:'size'},413);
     const input = JSON.parse(raw);
+    if (path === '/metrics/web-event') {
+      if (!env.USAGE_METRICS || !env.BOT_TOKEN) return metricResponse({error:'storage_unavailable'},503);
+      if (typeof input.installation !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.installation)) return metricResponse({error:'invalid'},400);
+      const day = kyivDay();
+      const key = 'w:'+day+':'+await metricPseudonym('web:'+input.installation,env);
+      if (!await env.USAGE_METRICS.get(key)) await env.USAGE_METRICS.put(key,'1',{expirationTtl:METRICS_TTL});
+      return metricResponse({ok:true,day});
+    }
     const user = await verifyMiniApp(input.initData, env);
     if (!user) return metricResponse({error:'unauthorized'},401);
     if (!env.USAGE_METRICS) return metricResponse({error:'storage_unavailable'},503);
@@ -86,7 +94,20 @@ async function metricsRequest(request, env, path) {
       } while(cursor);
       days.push({day,users:users.size});
     }
-    return metricResponse({today:days[0].users,week:week.size,month:all.size,days});
+    const webAll = new Set(), webWeek = new Set(), webToday = new Set();
+    let webCursor;
+    do {
+      const page = await env.USAGE_METRICS.list({prefix:'w:',limit:1000,...(webCursor?{cursor:webCursor}:{})});
+      for (const item of page.keys) {
+        const [,day,id] = item.name.split(':');
+        if (day < previousDay(today,29) || day > today) continue;
+        webAll.add(id);
+        if (day >= previousDay(today,6)) webWeek.add(id);
+        if (day === today) webToday.add(id);
+      }
+      webCursor=page.list_complete?null:page.cursor;
+    } while(webCursor);
+    return metricResponse({today:days[0].users,week:week.size,month:all.size,days,web:{today:webToday.size,week:webWeek.size,month:webAll.size}});
   } catch (_) { return metricResponse({error:'unavailable'},503); }
 }
 
@@ -95,7 +116,7 @@ const MEMBER_STATUSES = new Set(['creator', 'administrator', 'member']);
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/metrics/event' || url.pathname === '/metrics/admin') {
+    if (url.pathname === '/metrics/event' || url.pathname === '/metrics/admin' || url.pathname === '/metrics/web-event') {
       return metricsRequest(request, env, url.pathname);
     }
 

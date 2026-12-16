@@ -2409,87 +2409,89 @@
   card.hidden = installed;
   check();
 })();
-</script><script>
+</script>
+<script>
 (() => {
   const app = window.Telegram?.WebApp;
-  if (!app?.initData) return;
+  const telegram = !!app?.initData;
   const api = 'https://marshrutkontrol-gate.allayarovromario.workers.dev';
-  const key = 'mk_usage_consent_v1_' + (window.__mkTgScope || 'guest');
-  const read = () => { try { return localStorage.getItem(key); } catch (_) { return null; } };
-  const write = value => { try { localStorage.setItem(key, value); } catch (_) {} };
-  let choice = read();
-  let sent = false;
-  async function call(path) {
-    const response = await fetch(api + path, {
-      method:'POST', headers:{'content-type':'application/json'},
-      body:JSON.stringify({initData:app.initData}), credentials:'omit'
-    });
-    if (!response.ok) throw new Error(String(response.status));
-    return response.json();
+  const setting = telegram ? 'mk_usage_consent_v1_' + (window.__mkTgScope || 'guest') : 'mk_web_usage_enabled_v1';
+  const deviceKey = 'mk_web_installation_v1';
+  const read = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const write = (k,v) => { try { if(v === null) localStorage.removeItem(k); else localStorage.setItem(k,v); } catch (_) {} };
+  async function call(path, body) {
+    const r = await fetch(api + path, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),credentials:'omit'});
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }
+  function installation() {
+    let id = read(deviceKey);
+    if (!id && globalThis.crypto?.getRandomValues) {
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      bytes[6]=(bytes[6]&15)|64; bytes[8]=(bytes[8]&63)|128;
+      const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      id=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+      write(deviceKey,id);
+    }
+    return id && read(deviceKey) === id ? id : null;
+  }
+  const enabled = () => read(setting) !== 'no' && (!telegram || read(setting) === 'yes');
+  if (enabled()) {
+    if (telegram) call('/metrics/event',{initData:app.initData}).catch(()=>{});
+    else {
+      const id = installation();
+      if (id) call('/metrics/web-event',{installation:id}).catch(()=>{});
+    }
   }
   const settings = document.getElementById('tab-settings');
-  const home = document.getElementById('tab-report');
-  const box = document.createElement('section');
-  box.className = 'card';
-  box.style.cssText = 'margin:12px 0;padding:14px;overflow-wrap:anywhere';
-  box.innerHTML = '<b>Статистика використання</b><p class="fin-muted">За бажанням дозвольте рахувати активні облікові записи. Для перевірки на Cloudflare передаються дані запуску Telegram, зокрема ID та доступні поля профілю. У сховищі залишаються лише код, створений з ID, і дата відкриття до 90 днів. Ім’я та фінансові записи не зберігаються.</p><p class="mk-usage-status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Вимкнути</button></div>';
-  settings?.append(box);
-  let banner;
-  function refresh(message) {
-    box.querySelector('.mk-usage-status').textContent = message || (choice === 'yes' ? 'Участь увімкнено.' : choice === 'no' ? 'Участь вимкнено.' : 'Вибір ще не зроблено.');
-    if (banner) banner.hidden = !!choice;
+  if (settings) {
+    const box = document.createElement('section');
+    box.className = 'card';
+    box.style.cssText = 'margin:12px 0;padding:14px;overflow-wrap:anywhere';
+    box.innerHTML = '<b>Статистика</b><p class="fin-muted"></p><button type="button" class="btn btn-sub mk-usage-toggle"></button><button type="button" class="btn btn-sub mk-usage-admin" style="display:block;width:100%;margin-top:8px">Адмінпанель для власника</button>';
+    const description = box.querySelector('p'), toggle = box.querySelector('.mk-usage-toggle');
+    description.textContent = telegram
+      ? 'Участь у статистиці Telegram вмикається за бажанням. Для підрахунку використовуються ID акаунта та дата відкриття.'
+      : 'Для статистики вебверсії браузер отримує випадковий код. Він допомагає рахувати окремі браузери та дати відкриття. Код можна вимкнути.';
+    function refresh() { toggle.textContent = enabled() ? 'Вимкнути статистику' : 'Увімкнути статистику'; }
+    toggle.onclick = () => {
+      const next = !enabled(); write(setting,next?'yes':'no');
+      if (!next && !telegram) write(deviceKey,null);
+      refresh();
+      if (next) {
+        if (telegram) call('/metrics/event',{initData:app.initData}).catch(()=>{});
+        else { const id=installation(); if(id) call('/metrics/web-event',{installation:id}).catch(()=>{}); }
+      }
+    };
+    refresh();
+    box.querySelector('.mk-usage-admin').onclick = () => {
+      if (telegram) openPanel();
+      else window.open('https://t.me/MarshrutKontrolAccessBot/marshrut?startapp=stats','_blank','noopener');
+    };
+    settings.append(box);
   }
-  async function record() {
-    if (choice !== 'yes' || sent) return;
-    try { await call('/metrics/event'); sent = true; }
-    catch (_) { refresh('Статистику зараз не вдалося надіслати. Спробуємо під час наступного відкриття.'); }
+  function openPanel() {
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'width:min(440px,calc(100% - 24px));max-height:80vh;overflow:auto;border:1px solid #475569;border-radius:16px;background:#202c3c;color:#f1f5f9;padding:18px;margin:auto';
+    dialog.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b style="font-size:20px">Адмінпанель</b><button type="button" class="btn btn-sub">Закрити</button></div><div class="mk-stats-body" style="margin-top:12px">Завантаження статистики...</div>';
+    document.body.append(dialog);
+    dialog.querySelector('button').onclick = () => { dialog.remove(); };
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open','');
+    const content=dialog.querySelector('.mk-stats-body');
+    call('/metrics/admin',{initData:app.initData}).then(data=>{
+      content.textContent='';
+      for (const [title,stats] of [['Telegram, акаунти',data],['Вебверсія, браузери',data.web]]) {
+        const heading=document.createElement('h3'); heading.textContent=title; content.append(heading);
+        for (const [label,n] of [['Сьогодні',stats.today],['Останні 7 днів',stats.week],['Останні 30 днів',stats.month]]) {
+          const row=document.createElement('p'); row.style.cssText='display:flex;justify-content:space-between;padding:8px;background:#2b394c;border-radius:8px';
+          const name=document.createElement('span'), value=document.createElement('b');
+          name.textContent=label; value.textContent=String(n); row.append(name,value); content.append(row);
+        }
+      }
+      const note=document.createElement('p'); note.textContent='Telegram враховує акаунти зі згодою. Вебверсія рахує браузери з увімкненою статистикою. Один пристрій може мати кілька браузерів.'; content.append(note);
+    }).catch(e=>{ content.textContent=e.message==='403'?'Доступ має лише власник каналу.':'Статистика тимчасово недоступна.'; });
   }
-  function choose(value) {
-    choice = value; write(value); refresh(); if (value === 'yes') record();
-  }
-  box.querySelectorAll('[data-choice]').forEach(b => b.onclick = () => choose(b.dataset.choice));
-  if (!choice && home) {
-    banner = document.createElement('aside');
-    banner.className = 'card';
-    banner.style.cssText = 'margin:12px 0;padding:14px';
-    banner.innerHTML = '<b>Допомогти зі статистикою?</b><p class="fin-muted">Дозвольте враховувати відкриття застосунку без фінансових записів. Деталі є в налаштуваннях.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Ні, дякую</button></div>';
-    home.prepend(banner);
-    banner.querySelectorAll('[data-choice]').forEach(b => b.onclick = () => choose(b.dataset.choice));
-  }
-  refresh(); record();
-  if (app.initDataUnsafe?.start_param !== 'stats') return;
-  const dialog = document.createElement('dialog');
-  dialog.style.cssText = 'width:min(440px,calc(100% - 24px));max-height:80vh;overflow:auto;border:1px solid #475569;border-radius:16px;background:#202c3c;color:#f1f5f9;padding:18px';
-  dialog.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b style="font-size:20px">Адмінпанель</b><button type="button" class="btn btn-sub">Закрити</button></div><div class="mk-stats-body" style="margin-top:12px">Завантаження статистики...</div>';
-  document.body.append(dialog);
-  dialog.querySelector('button').onclick = () => dialog.close();
-  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open','');
-  const content = dialog.querySelector('.mk-stats-body');
-  call('/metrics/admin').then(data => {
-    content.textContent = '';
-    const note = document.createElement('p');
-    note.textContent = 'Унікальні Telegram-акаунти, які погодилися на статистику. Періоди включають сьогодні за київським часом.';
-    content.append(note);
-    for (const [label, count] of [['Сьогодні',data.today],['Останні 7 днів',data.week],['Останні 30 днів',data.month]]) {
-      const row = document.createElement('p');
-      row.style.cssText = 'display:flex;justify-content:space-between;gap:8px;padding:10px;background:#2b394c;border-radius:8px';
-      const name = document.createElement('span'), number = document.createElement('b');
-      name.textContent = label; number.textContent = String(count); row.append(name,number); content.append(row);
-    }
-    const details = document.createElement('details'), summary = document.createElement('summary');
-    summary.textContent = 'Активність за днями'; details.append(summary);
-    for (const item of data.days) {
-      const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;padding:5px 0';
-      const day = document.createElement('span'), n = document.createElement('b');
-      day.textContent = item.day; n.textContent = String(item.users); row.append(day,n); details.append(row);
-    }
-    content.append(details);
-    const caveat = document.createElement('p');
-    caveat.textContent = 'Дані починають збиратися після згоди користувачів. Один акаунт може користуватися кількома пристроями.';
-    content.append(caveat);
-  }).catch(error => {
-    content.textContent = error.message === '403' ? 'Доступ має лише власник каналу.' : 'Статистика недоступна. Спробуйте відкрити панель пізніше.';
-  });
+  if (telegram && app.initDataUnsafe?.start_param === 'stats') openPanel();
 })();
 
 </script>
