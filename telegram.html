@@ -271,6 +271,7 @@
     <div class="card">
       <div class="net-label" id="net-title">Чистими на руки за сьогодні</div>
       <div class="net-val" id="total-net">0 ₴</div>
+  <p class="fin-muted" id="net-breakdown"></p>
       <div class="stats-row">
         <div class="stat-box"><div class="lbl">Пробіг</div><div class="val" id="total-km">0 км</div></div>
         <div class="stat-box"><div class="lbl">Залишок / км</div><div class="val" id="avg-km">0 ₴/км</div></div>
@@ -474,9 +475,9 @@
 <ul><li>Додавайте зарплату, аванс та інші надходження. Особисті витрати можна записати окремо.</li><li>У фінансовій аналітиці оберіть період і розгорніть категорії, рух коштів або заправки за напрямками.</li><li>«Відкласти залишок, почати новий місяць» розрахує залишок завершеного місяця й після підтвердження перенесе його в заощадження.</li><li>«Переказати на баланс місяця» повертає кошти із заощаджень для витрат. Загальний баланс від переказу не змінюється.</li></ul>
 <div class="note">Поповнення рахунку агрегатора обліковується окремо. Баланс агрегатора не входить до загального балансу гаманця.</div></section>
 <section class="card guide-card" id="history"><h2>5. Історія</h2><p>Відкрийте «Історію». Олівець змінює запис, хрестик видаляє його після підтвердження. Після зміни підсумки перераховуються.</p></section>
-<section class="card guide-card"><h2>Доступ у Telegram</h2><p>Відкрийте <a href="https://t.me/MarshrutKontrolAccessBot">бота доступу</a>, натисніть Start і після підтвердження підписки оберіть «Відкрити МаршрутКонтроль». Збережіть посилання в «Збережених повідомленнях» або відкрийте «Доступ з головного екрана» та додайте іконку, якщо Telegram підтримує цю функцію.</p></section>
+<section class="card guide-card"><h2>Доступ у Telegram</h2><p>Відкривайте застосунок кнопкою «МаршрутКонтроль» у чаті бота або кнопкою запуску в його профілі. Пряме посилання можна зберегти в «Збережених повідомленнях».</p><p><a href="https://t.me/MarshrutKontrolAccessBot?startapp">Відкрити МаршрутКонтроль</a></p><p>Синхронізація за бажанням доступна в «Налаштуваннях» у розділі «Резервна копія в Telegram».</p></section>
 <section class="card guide-card" id="backup"><h2>6. Збереження даних</h2><p>Записи автоматично зберігаються у сховищі цього браузера. У «Налаштуваннях» → «Резервна копія даних» створіть файл і збережіть його у «Файли» або іншому надійному місці. Для відновлення натисніть «Відновити» та виберіть файл.</p>
-<p>На iPhone у Safari натисніть «Поділитися» → «На початковий екран». Якщо вже є записи, спершу збережіть копію. Після відкриття іконки відновіть файл, якщо застосунок запропонує це зробити. На Android використайте меню Chrome → «Додати на головний екран».</p>
+<p>Для перенесення між пристроями за бажанням відкрийте «Резервна копія в Telegram» у налаштуваннях. Спочатку перевірте або імпортуйте копію, потім підтвердьте синхронізацію.</p>
 <div class="note">Браузер може очистити локальне сховище. Окремий файл резервної копії допоможе відновити записи. Не надсилайте його в публічні групи.</div></section>
 <section class="card guide-card" id="community"><h2>7. Спільнота</h2><p><a href="https://t.me/MarshrutKontrolNews" target="_blank" rel="noopener">Канал оновлень</a> · <a href="https://t.me/MarshrutKontrolUA" target="_blank" rel="noopener">Група користувачів</a></p><p>Для отримання посилання відкрийте <a href="https://t.me/MarshrutKontrolAccessBot" target="_blank" rel="noopener">бота доступу</a> і натисніть Start.</p></section>
 
@@ -733,13 +734,21 @@
     return {label:currentPeriod === 'week' ? 'попереднім тижнем' : 'попереднім днем',
       matches:e=>String(e.date||'') >= start && String(e.date||'') <= end};
   }
+  function resultAfterExpenses(g) {
+    return g.courier.net + g.taxi.net - g.personal.expenses - g.shared.expenses - g.unassigned.expenses;
+  }
   function renderFinance(entries) {
     const s = summary(entries), g = s.groups;
-    const workResult = g.courier.net + g.taxi.net;
+    const workResult = resultAfterExpenses(g);
     const label = currentPeriod === 'week' ? prettyDate(financeWeek) + ' – ' + prettyDate(weekEnd(financeWeek)) :
       currentPeriod === 'month' ? new Intl.DateTimeFormat('uk-UA',{month:'long',year:'numeric'}).format(new Date(reportMonth+'-01T12:00:00')) : prettyDate(reportDay);
-    document.getElementById('net-title').innerText = 'Заробіток після витрат за змінами · ' + label;
+    document.getElementById('net-title').innerText = 'Заробіток після витрат · ' + label;
     document.getElementById('total-net').innerText = money(workResult);
+    document.getElementById('net-breakdown').textContent =
+      'За змінами після робочих витрат: ' + money(g.courier.net+g.taxi.net) +
+      '. Особисті витрати: ' + money(g.personal.expenses) +
+      '. Спільні та без напрямку: ' + money(g.shared.expenses+g.unassigned.expenses) +
+      '. Особисті витрати враховано за період без прив’язки до зміни. Поповнення рахунку таксі є переказом.';
     document.getElementById('extra-expenses-total').innerText = '−' + money(s.expenses);
     document.getElementById('report-expense-details').innerHTML =
       expenseDetails(entries.filter(e=>e.type==='expense' && expenseCategory(e)!=='taxi-topup'));
@@ -749,7 +758,7 @@
     else if (!priorEntries.length) comparison.textContent = 'Немає записів для порівняння з ' + prior.label + '.';
     else {
       const previous = summary(priorEntries).groups;
-      const previousNet = previous.courier.net + previous.taxi.net, delta = Math.round((workResult-previousNet)*100)/100;
+      const previousNet = resultAfterExpenses(previous), delta = Math.round((workResult-previousNet)*100)/100;
       comparison.textContent = 'Порівняно з ' + prior.label + ' · ' +
         (delta === 0 ? 'без змін' : (delta > 0 ? 'більше на ' : 'менше на ') + money(Math.abs(delta))) +
         ' (було ' + money(previousNet) + ')';
@@ -963,7 +972,7 @@
   window.Finance = {init:initFinance, render:renderFinance, summary, inPeriod, periodControls:financePeriodControls,
     currentWeek:()=>{ financeWeek=weekStart(todayStr()); document.getElementById('report-week').value=financeWeek; },
     selectWeek:selectFinanceWeek, openModal:financeOpenModal, editEntry:financeEditEntry, saveEntry:financeSaveEntry,
-    refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, expenseCategory, expenseService, expenseDetails, shiftNet, reimbursed };
+    refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, expenseCategory, expenseService, expenseDetails, resultAfterExpenses, shiftNet, reimbursed };
 })();
 </script>
 <script>(() => {
@@ -2113,63 +2122,44 @@
   document.head.append(style);
   panel.className = 'card';
   panel.style.margin = '12px';
-  document.querySelector('.header').after(panel);
+  document.getElementById('tab-settings').append(panel);
   if (!app?.initData || !cloud) {
     panel.textContent = 'Для синхронізації відкрийте МаршрутКонтроль через бота в Telegram.';
     return;
   }
   app.ready();
-  const shortcut = document.createElement('details');
-  shortcut.className='card';
-  shortcut.style.margin='12px';
-  shortcut.innerHTML='<summary><b>Доступ з головного екрана</b></summary>'+
-    '<p class="fin-muted" id="tg-shortcut-help">Відкрийте застосунок через бота в Telegram. Посилання можна зберегти в «Збережених повідомленнях».</p>'+
-    '<button class="btn btn-sub" id="tg-shortcut-add" hidden>Додати на головний екран</button>';
-  panel.before(shortcut);
-  const shortcutHelp=shortcut.querySelector('#tg-shortcut-help');
-  const shortcutAdd=shortcut.querySelector('#tg-shortcut-add');
-  const shortcutSupported=typeof app.checkHomeScreenStatus==='function' && typeof app.addToHomeScreen==='function' &&
-    (!app.isVersionAtLeast || app.isVersionAtLeast('8.0'));
-  if (shortcutSupported) {
-    try {
-      app.checkHomeScreenStatus(status=>{
-        if (status==='added') {
-          shortcutHelp.textContent='Іконку вже додано на головний екран.';
-          shortcutAdd.hidden=true;
-        } else if (status==='missed' || status==='unknown') {
-          shortcutHelp.textContent='Натисніть кнопку та підтвердьте додавання в Telegram.';
-          shortcutAdd.hidden=false;
-        } else {
-          shortcutHelp.textContent='На цьому пристрої Telegram не підтримує додавання іконки. Збережіть посилання в «Збережених повідомленнях».';
-        }
-      });
-      shortcutAdd.onclick=()=>{
-        try { app.addToHomeScreen(); }
-        catch (_) { shortcutHelp.textContent='Не вдалося відкрити додавання. Збережіть посилання в «Збережених повідомленнях».'; }
-      };
-      if (app.onEvent) app.onEvent('homeScreenAdded',()=>{
-        shortcutHelp.textContent='Іконку додано на головний екран.';
-        shortcutAdd.hidden=true;
-      });
-    } catch (_) {}
-  }
-  panel.innerHTML = '<summary><b>Синхронізація Telegram</b></summary><p id="tg-status" class="fin-muted"></p>' +
+  const access=document.createElement('details');
+  access.className='card';
+  access.innerHTML='<summary><b>Швидкий доступ</b></summary>'+
+    '<p class="fin-muted">Збережіть пряме посилання в «Збережених повідомленнях» Telegram. Воно відкриває застосунок без команди /start.</p>'+
+    '<a href="https://t.me/MarshrutKontrolAccessBot?startapp">Відкрити МаршрутКонтроль</a>';
+  panel.before(access);
+  panel.innerHTML = '<summary><b>Резервна копія в Telegram</b></summary><p class="fin-muted">Необов’язково. Увімкніть синхронізацію, якщо хочете зберігати копію в Telegram і переносити записи між пристроями.</p><p id="tg-status" class="fin-muted"></p>' +
     '<button class="btn btn-sub" id="tg-import">Імпортувати файл</button> ' +
     '<button class="btn btn-sub" id="tg-check">Перевірити копію</button> ' +
     '<button class="btn btn-sub" id="tg-upload">Увімкнути синхронізацію</button> ' +
-    '<button class="btn btn-sub" id="tg-restore">Відновити з Telegram</button>';
+    '<button class="btn btn-sub" id="tg-restore">Відновити з Telegram</button> ' +
+    '<button class="btn btn-sub" id="tg-stop" hidden>Вимкнути синхронізацію</button>';
   const status = panel.querySelector('#tg-status');
   const uploadButton = panel.querySelector('#tg-upload');
   const restoreButton = panel.querySelector('#tg-restore');
+  const stopButton = panel.querySelector('#tg-stop');
   uploadButton.hidden = restoreButton.hidden = true;
   const headKey = 'mk_wallet_v1_head';
   const localKey = 'mk_tg_cloud_' + window.__mkTgScope;
   let sync = { enabled: false, dirty: false, gen: null };
   try { sync = { ...sync, ...JSON.parse(localStorage.getItem(localKey) || '{}') }; } catch (_) {}
-  panel.open = !sync.enabled;
+  panel.open = false;
   let busy = false, changed = false, timer, checked = undefined;
   const persist = () => { try { localStorage.setItem(localKey, JSON.stringify(sync)); } catch (_) {} };
-  const show = message => { status.textContent = message; };
+  const show = message => { status.textContent = message; stopButton.hidden=!sync?.enabled; };
+  stopButton.onclick = () => {
+    if (busy) { show('Зачекайте завершення поточної операції.'); return; }
+    clearTimeout(timer);
+    sync.enabled=false;
+    persist();
+    show('Синхронізацію вимкнено. Локальні записи залишилися.');
+  };
   const call = (method, ...args) => new Promise((resolve, reject) => {
     cloud[method](...args, (error, result) => error ? reject(error) : resolve(result));
   });
