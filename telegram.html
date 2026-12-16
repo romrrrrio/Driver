@@ -2343,6 +2343,12 @@
         const link = document.createElement('button');
         link.type = 'button'; link.className = 'btn btn-sub'; link.textContent = 'Відкрити інструкцію';
         link.onclick = fallback; help.append(link);
+        if (status === 'unknown') {
+          const done = document.createElement('button');
+          done.type = 'button'; done.className = 'btn btn-sub';
+          done.textContent = 'Вже додано, сховати';
+          done.onclick = mark; help.append(done);
+        }
         return;
       } catch (_) {}
     }
