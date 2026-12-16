@@ -1,0 +1,365 @@
+(() => {
+  const names = {
+    rent:'Оренда авто', wash:'Мийка', repair:'Ремонт', maintenance:'ТО та запчастини',
+    parking:'Паркування', insurance:'Страхування', 'taxi-topup':'Поповнення рахунку таксі',
+    commission:'Комісія, списана окремо', groceries:'Продукти', lunch:'Обід', coffee:'Кава',
+    housing:'Квартплата', utilities:'Комунальні послуги', internet:'Інтернет', mobile:'Мобільний зв’язок',
+    health:'Здоров’я й аптека', transport:'Транспорт', clothing:'Одяг', subscriptions:'Підписки',
+    household:'Побутові товари', leisure:'Відпочинок', other:'Інше'
+  };
+  const services = {courier:'Кур’єр', taxi:'Таксі', shared:'Спільні', personal:'Особисті витрати', unassigned:'Не розподілено'};
+  const personalCategories = ['groceries','lunch','coffee'];
+  const categorySets = {
+    taxi:['rent','wash','repair','maintenance','parking','insurance','taxi-topup','commission','other'],
+    courier:['rent','wash','repair','maintenance','parking','insurance','commission','other'],
+    personal:['groceries','lunch','coffee','housing','utilities','internet','mobile','health','transport','clothing','subscriptions','household','leisure','other'],
+    shared:['rent','wash','repair','maintenance','parking','insurance','housing','utilities','other'],
+    unassigned:Object.keys(names)
+  };
+  let financeWeek = '';
+  const money = n => (Number(n)||0).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ₴';
+  const num = n => Number(n)||0;
+  const esc = s => escapeHtml(String(s ?? ''));
+  function dateKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function weekStart(value) {
+    const d = new Date(value + 'T12:00:00');
+    if (Number.isNaN(d.getTime())) return todayStr();
+    d.setDate(d.getDate() - (d.getDay()+6)%7);
+    return dateKey(d);
+  }
+  function weekEnd(value) {
+    const d = new Date(weekStart(value) + 'T12:00:00');
+    d.setDate(d.getDate()+6);
+    return dateKey(d);
+  }
+  function prettyDate(value) { return String(value || '').split('-').reverse().join('.'); }
+  function inPeriod(e) {
+    const date = String(e.date || '');
+    if (currentPeriod === 'day') return date === reportDay;
+    if (currentPeriod === 'month') return date.startsWith(reportMonth);
+    return date >= financeWeek && date <= weekEnd(financeWeek);
+  }
+  function expenseService(e) {
+    if (e.category === 'taxi-topup') return 'taxi';
+    if (Object.prototype.hasOwnProperty.call(services, e.service)) return e.service;
+    return personalCategories.includes(e.category) ? 'personal' : 'unassigned';
+  }
+  function categoryName(e) { return names[e.category] || (e.category ? String(e.category) : names.other); }
+  function shiftIncome(e) {
+    return num(e.gross) + num(e.tips) + (e.type === 'courier' ? num(e.pointIncome) + num(e.kmCompensation) : 0);
+  }
+  function shiftFuel(e) {
+    return e.fuelCost != null ? num(e.fuelCost) : getEntryEnergyAmount(e) * getEntryEnergyPrice(e);
+  }
+  function reimbursed(e) { return e.courierFuelReimbursed !== false; }
+  function shiftNet(e) {
+    const cost = shiftFuel(e);
+    return shiftIncome(e) - cost + (e.type === 'courier' && reimbursed(e) ? cost : 0);
+  }
+  function summary(entries) {
+    const groups = Object.fromEntries(Object.keys(services).map(k=>[k,{income:0,fuel:0,refund:0,expenses:0,items:[],shifts:[]}]));
+    let transfers = 0, paidFuel = 0, returnedFuel = 0, cashIncome = 0, cashExpenses = 0, otherIncome = 0;
+    const cashItems = [];
+    for (const e of entries) {
+      if (e.type === 'courier' || e.type === 'taxi') {
+        const g = groups[e.type], income = shiftIncome(e), fuel = shiftFuel(e);
+        g.income += income; g.fuel += fuel;
+        if (e.type === 'courier' && reimbursed(e)) g.refund += fuel;
+        g.shifts.push(e);
+        cashIncome += income;
+        cashItems.push({date:e.date, label:'Дохід · ' + services[e.type], amount:income});
+      } else if (e.type === 'income') {
+        const amount = num(e.amount);
+        otherIncome += amount; cashIncome += amount;
+        cashItems.push({date:e.date,label:Wallet.incomeName(e) + (e.name ? ' · ' + e.name : ''),amount});
+      } else if (e.type === 'expense') {
+        const g = groups[expenseService(e)], amount = num(e.amount);
+        g.items.push(e);
+        if (e.category === 'taxi-topup') transfers += amount;
+        else g.expenses += amount;
+        cashExpenses += amount;
+        cashItems.push({date:e.date,label:categoryName(e) + (e.name ? ' · ' + e.name : ''),amount:-amount});
+      } else if (e.type === 'refuel') {
+        const amount = num(e.amount);
+        paidFuel += amount; cashExpenses += amount;
+        cashItems.push({date:e.date,label:'Заправка · ' + (e.station || 'АЗС'),amount:-amount});
+        if (e.service === 'courier' && e.fuelReimbursed !== false) {
+          returnedFuel += amount; cashIncome += amount;
+          cashItems.push({date:e.date,label:'Компенсація заправки кур’єра',amount});
+        }
+      }
+    }
+    for (const g of Object.values(groups)) g.net = g.income - g.fuel + g.refund - g.expenses;
+    const workIncome = Object.values(groups).reduce((s,g)=>s+g.income,0);
+    const income = workIncome + otherIncome;
+    const fuel = Object.values(groups).reduce((s,g)=>s+g.fuel-g.refund,0);
+    const expenses = Object.values(groups).reduce((s,g)=>s+g.expenses,0);
+    const wallet = cashIncome - cashExpenses + transfers;
+    return {groups,income,workIncome,otherIncome,fuel,expenses,net:income-fuel-expenses,wallet,transfers,paidFuel,returnedFuel,cashIncome,cashExpenses,cashItems};
+  }
+  function row(label, value, cls='') {
+    return '<div class="fin-row ' + cls + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+  }
+  function expenseDetails(items) {
+    if (!items.length) return '<p class="fin-muted">Додаткових витрат немає.</p>';
+    const by = new Map();
+    for (const e of items) {
+      const key = e.category === 'other' && e.name ? 'Інше · ' + e.name : categoryName(e);
+      if (!by.has(key)) by.set(key,[]);
+      by.get(key).push(e);
+    }
+    return Array.from(by, ([label, records]) => {
+      const total = records.reduce((s,e)=>s+num(e.amount),0);
+      return '<details class="fin-detail"><summary>' + esc(label) + ' <b>' + esc(money(total)) + '</b></summary>' +
+        records.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e=>
+          row(prettyDate(e.date) + ' · ' + services[expenseService(e)] + (e.name ? ' · ' + e.name : ''),money(e.amount))).join('') + '</details>';
+    }).join('');
+  }
+  function previousPeriod() {
+    if (currentPeriod === 'month') {
+      const d = new Date(reportMonth+'-01T12:00:00');
+      d.setMonth(d.getMonth()-1);
+      const month = dateKey(d).slice(0,7);
+      return {label:'попереднім місяцем',matches:e=>String(e.date||'').startsWith(month)};
+    }
+    const d = new Date((currentPeriod === 'week' ? financeWeek : reportDay)+'T12:00:00');
+    d.setDate(d.getDate() - (currentPeriod === 'week' ? 7 : 1));
+    const start = dateKey(d), end = currentPeriod === 'week' ? weekEnd(start) : start;
+    return {label:currentPeriod === 'week' ? 'попереднім тижнем' : 'попереднім днем',
+      matches:e=>String(e.date||'') >= start && String(e.date||'') <= end};
+  }
+  function renderFinance(entries) {
+    const s = summary(entries), g = s.groups;
+    const workResult = g.courier.net + g.taxi.net;
+    const label = currentPeriod === 'week' ? prettyDate(financeWeek) + ' – ' + prettyDate(weekEnd(financeWeek)) :
+      currentPeriod === 'month' ? new Intl.DateTimeFormat('uk-UA',{month:'long',year:'numeric'}).format(new Date(reportMonth+'-01T12:00:00')) : prettyDate(reportDay);
+    document.getElementById('net-title').innerText = 'Заробіток після витрат за змінами · ' + label;
+    document.getElementById('total-net').innerText = money(workResult);
+    document.getElementById('extra-expenses-total').innerText = '−' + money(s.expenses);
+    document.getElementById('report-expense-details').innerHTML =
+      expenseDetails(entries.filter(e=>e.type==='expense' && e.category!=='taxi-topup'));
+    const prior = previousPeriod(), priorEntries = state.entries.filter(prior.matches);
+    const comparison = document.getElementById('period-comparison');
+    if (!entries.length) comparison.textContent = 'За обраний період немає записів для порівняння.';
+    else if (!priorEntries.length) comparison.textContent = 'Немає записів для порівняння з ' + prior.label + '.';
+    else {
+      const previous = summary(priorEntries).groups;
+      const previousNet = previous.courier.net + previous.taxi.net, delta = Math.round((workResult-previousNet)*100)/100;
+      comparison.textContent = 'Порівняно з ' + prior.label + ' · ' +
+        (delta === 0 ? 'без змін' : (delta > 0 ? 'більше на ' : 'менше на ') + money(Math.abs(delta))) +
+        ' (було ' + money(previousNet) + ')';
+    }
+    const km = entries.filter(e=>e.type==='courier'||e.type==='taxi').reduce((v,e)=>v+num(e.km),0);
+    const hours = entries.filter(e=>e.type==='courier'||e.type==='taxi').reduce((v,e)=>v+num(e.hours),0);
+    document.getElementById('avg-km').innerText = (km ? (workResult/km).toFixed(1) : '0') + ' ₴/км';
+    document.getElementById('avg-hr').innerText = (hours ? (workResult/hours).toFixed(1) : '0') + ' ₴/год';
+    document.getElementById('set-courier-refund').value = state.settings.courierFuelReimbursedDefault === false ? 'no' : 'yes';
+    document.getElementById('c-net').innerText = money(g.courier.net);
+    document.getElementById('t-net').innerText = money(g.taxi.net);
+    document.getElementById('t-ded').innerText = '−' + money(g.taxi.fuel);
+    for (const service of ['courier','taxi']) {
+      const prefix = service === 'courier' ? 'c' : 't', group = g[service];
+      const km = group.shifts.reduce((v,e)=>v+num(e.km),0), hours = group.shifts.reduce((v,e)=>v+num(e.hours),0);
+      document.getElementById(prefix+'-rate-km').innerText = (km ? (group.net/km).toFixed(1) : '0') + ' ₴/км';
+      document.getElementById(prefix+'-rate-hr').innerText = (hours ? (group.net/hours).toFixed(1) : '0') + ' ₴/год';
+      const box = document.getElementById('fin-'+service);
+      box.innerHTML = row('Пальне витрачено',money(group.fuel)) +
+        (service === 'courier' ? row('Компенсація пального',money(group.refund)) : '') +
+        row('Інші витрати','−' + money(group.expenses)) + expenseDetails(group.items.filter(e=>e.category!=='taxi-topup'));
+    }
+    document.getElementById('fin-ledger').innerHTML =
+      row('Надходження від роботи',money(s.workIncome)) +
+      row('Зарплата, аванс та інші надходження',money(s.otherIncome)) +
+      row('Отримана компенсація заправок',money(s.returnedFuel)) +
+      row('Заправки та заряджання','−' + money(s.paidFuel)) +
+      row('Робочі та нерозподілені витрати','−' + money(s.expenses-g.personal.expenses)) +
+      row('Особисті витрати','−' + money(g.personal.expenses)) +
+      '<details class="fin-detail"><summary>Деталі особистих витрат</summary>' + expenseDetails(g.personal.items) + '</details>' +
+      row('Результат після всіх витрат',money(s.wallet),'fin-total') +
+      row('Поповнення рахунку таксі, окремо',money(s.transfers)) +
+      '<details class="fin-detail"><summary>Оцінка за витраченим пальним</summary>' +
+      row('Пальне за пробігом після компенсації','−' + money(s.fuel)) +
+      row('Результат за витраченим пальним',money(s.net)) + '</details>' +
+      '<p class="fin-muted">Підсумок рахується за записаними надходженнями, заправками та іншими витратами. Поповнення рахунку таксі є переказом і показується окремо. Оцінка пального за пробігом не віднімається вдруге. Каса таксі враховується після комісії.</p>';
+    document.getElementById('fin-unassigned').innerHTML =
+      row('Спільні витрати',money(g.shared.expenses)) + expenseDetails(g.shared.items) +
+      row('Не розподілено',money(g.unassigned.expenses)) + expenseDetails(g.unassigned.items) +
+      '<p class="fin-muted">Ці витрати враховані в загальному результаті. Відредагуйте запис в історії, щоб обрати напрямок.</p>';
+    const cashRows = s.cashItems.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    document.getElementById('fin-cash').innerHTML =
+      row('Записані надходження',money(s.cashIncome)) + row('Записані платежі','−' + money(s.cashExpenses)) +
+      row('Різниця',money(s.cashIncome-s.cashExpenses),'fin-total') +
+      '<p class="fin-muted">За датами змін і заправок. Це сума записаних рухів, вона може відрізнятися від залишку на картці. Компенсація заправки врахована, якщо її позначено отриманою.</p>' +
+      cashRows.map(e=>row(prettyDate(e.date)+' · '+e.label,(e.amount<0?'−':'+')+money(Math.abs(e.amount)))).join('');
+    const refuels = entries.filter(e=>e.type==='refuel').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    document.getElementById('report-refuels').innerHTML = refuelReport(refuels);
+  }
+  function refuelReport(entries) {
+    return [['courier','Кур’єр'],['taxi','Таксі'],['personal','Особисті'],['legacy','Без напрямку']].map(([key,label])=>{
+      const items = entries.filter(e => (['courier','taxi','personal'].includes(e.service) ? e.service : 'legacy') === key);
+      if (key === 'legacy' && !items.length) return '';
+      const total = items.reduce((s,e)=>s+num(e.amount),0);
+      const details = items.map(e=>{
+        const meta = ENERGY_TYPES[getEntryEnergyType(e)];
+        const grade = e.fuelGrade ? ' · ' + e.fuelGrade : '';
+        return row(prettyDate(e.date)+' · '+(e.station||'АЗС не вказана')+' · '+meta.label+grade,
+          getEntryEnergyAmount(e).toFixed(2)+' '+meta.unit+' × '+money(getEntryEnergyPrice(e))+' · '+money(e.amount));
+      }).join('');
+      return '<details class="fin-detail"><summary>'+esc(label)+' ('+items.length+') <b>'+esc(money(total))+'</b></summary>'+
+        (details || '<p class="fin-muted">Заправок немає.</p>')+'</details>';
+    }).join('');
+  }
+  function initFinance() {
+    financeWeek = weekStart(todayStr());
+    const style = document.createElement('style');
+    style.textContent = '.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row b,.fin-detail summary b{white-space:nowrap}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:right}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
+    document.head.appendChild(style);
+    document.getElementById('btn-month').insertAdjacentHTML('beforebegin','<button class="period-btn" id="btn-week" onclick="setPeriod(\'week\')">За тиждень</button>');
+    document.getElementById('month-controls').insertAdjacentHTML('afterend','<div class="period-picker" id="week-controls" style="display:none"><label for="report-week">Оберіть будь-який день тижня</label><input class="period-input" id="report-week" type="date" onchange="Finance.selectWeek()"><button class="period-btn" onclick="goToCurrentPeriod()">Цей тиждень</button></div>');
+    document.getElementById('report-week').value = financeWeek;
+    document.querySelector('#tab-report .actions').insertAdjacentHTML('afterend',
+      '<div class="card"><details class="fin-detail"><summary style="font-size:16px;font-weight:700">Фінансовий підсумок</summary><div id="fin-ledger"></div>' +
+      '<button class="btn btn-sub" style="width:100%;margin-top:8px" onclick="Finance.openPersonal()">+ Особиста витрата</button>' +
+      '<details class="fin-detail"><summary>Рух коштів за датами</summary><div id="fin-cash"></div></details>' +
+      '<details class="fin-detail"><summary>Спільні та нерозподілені витрати</summary><div id="fin-unassigned"></div></details></details></div>');
+    document.querySelector('#c-net').closest('.split-col').insertAdjacentHTML('beforeend','<div class="fin-block" id="fin-courier"></div>');
+    document.querySelector('#t-net').closest('.split-col').insertAdjacentHTML('beforeend','<div class="fin-block" id="fin-taxi"></div>');
+    document.getElementById('expense-category-group').insertAdjacentHTML('beforeend',
+      '<div class="form-group"><label for="e-service">Напрямок витрати</label><div class="select-wrap"><select id="e-service">' +
+      Object.entries(services).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('') + '</select></div></div>');
+    const directionGroup = document.getElementById('e-service').closest('.form-group');
+    document.getElementById('expense-category-group').prepend(directionGroup);
+    document.getElementById('r-service').options[1].textContent = 'Кур’єр';
+    document.getElementById('shift-fields').insertAdjacentHTML('beforeend',
+      '<div class="form-group" id="courier-refund-group" style="display:none"><label for="m-courier-refund">Компенсація пального за зміну</label><div class="select-wrap"><select id="m-courier-refund"><option value="yes">Компенсує компанія</option><option value="no">Без компенсації</option></select></div><p class="fin-muted" id="courier-refund-help"></p></div>');
+    document.getElementById('refuel-fields').insertAdjacentHTML('beforeend',
+      '<div class="form-group" id="refuel-refund-group" style="display:none"><label for="r-courier-refund">Компенсація заправки</label><div class="select-wrap"><select id="r-courier-refund"><option value="yes">Компенсує компанія</option><option value="no">Без компенсації</option></select></div><p class="fin-muted" id="refuel-refund-help"></p></div>');
+    document.getElementById('set-point-rate').closest('.form-group').insertAdjacentHTML('beforebegin',
+      '<div class="form-group"><label for="set-courier-refund">Компенсація пального за замовчуванням</label><div class="select-wrap"><select id="set-courier-refund"><option value="yes">Компенсує компанія</option><option value="no">Без компенсації</option></select></div><p class="fin-muted">Для кожної нової зміни можна змінити окремо.</p></div>');
+    document.getElementById('set-courier-refund').onchange = () => {
+      state.settings.courierFuelReimbursedDefault = document.getElementById('set-courier-refund').value === 'yes';
+      saveState();
+    };
+    document.getElementById('e-category').addEventListener('change', financeCategoryChange);
+    document.getElementById('e-service').addEventListener('change', () => {
+      fillCategories(document.getElementById('e-service').value,document.getElementById('e-category').value);
+      updateExpenseLabel();
+      financeCategoryChange();
+    });
+    fillCategories('taxi','other');
+    document.getElementById('r-service').addEventListener('change', financeRefreshRefuel);
+    document.getElementById('m-courier-refund').addEventListener('change', financeRefundHelp);
+    document.getElementById('r-courier-refund').addEventListener('change', financeRefundHelp);
+    financeRefundHelp();
+    let previous = financePreviousRaw;
+    if (previous) {
+      const button = document.createElement('button');
+      button.className = 'btn btn-sub';
+      button.style.cssText = 'width:100%;margin-top:10px';
+      button.textContent = 'Зберегти копію до оновлення';
+      button.onclick = async () => {
+        const file = new File([financePreviousRaw || previous], 'marshrut-kontrol-before-update.json', {type:'application/json'});
+        if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+          try { await navigator.share({files:[file],title:'Копія до оновлення'}); return; }
+          catch (err) { if (err.name === 'AbortError') return; }
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(file);
+        link.download = file.name;
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      };
+      document.getElementById('backup-help').before(button);
+    }
+  }
+  function selectFinanceWeek() {
+    const value = document.getElementById('report-week').value;
+    if (!value) return;
+    financeWeek = weekStart(value);
+    document.getElementById('report-week').value = financeWeek;
+    render();
+  }
+  function financePeriodControls(p) {
+    for (const key of ['day','week','month']) {
+      document.getElementById('btn-'+key).classList.toggle('active',p===key);
+      document.getElementById(key+'-controls').style.display = p===key ? 'flex' : 'none';
+    }
+  }
+  function fillCategories(service, selected='other', preserveUnknown=false) {
+    const select = document.getElementById('e-category');
+    const options = (categorySets[service] || categorySets.unassigned).slice();
+    if (preserveUnknown && selected && !options.includes(selected)) options.push(selected);
+    select.replaceChildren(...options.map(key=>new Option(names[key] || key,key)));
+    select.value = options.includes(selected) ? selected : 'other';
+  }
+  function financeCategoryChange() {
+    const category = document.getElementById('e-category').value, service = document.getElementById('e-service');
+    if (category === 'taxi-topup' && service.value !== 'taxi') {
+      service.value = 'taxi';
+      fillCategories('taxi','taxi-topup');
+    }
+    service.disabled = false;
+  }
+  function financeRefreshRefuel() {
+    document.getElementById('refuel-refund-group').style.display =
+      document.getElementById('r-service').value === 'courier' ? 'block' : 'none';
+  }
+  function financeRefundHelp() {
+    for (const [select,help] of [['m-courier-refund','courier-refund-help'],['r-courier-refund','refuel-refund-help']]) {
+      document.getElementById(help).textContent = document.getElementById(select).value === 'yes'
+        ? 'пальне не враховується у ваших витратах.'
+        : 'вартість пального враховується у витратах.';
+    }
+  }
+  function financeOpenModal(mode) {
+    document.getElementById('courier-refund-group').style.display = mode === 'courier' ? 'block' : 'none';
+    document.getElementById('m-courier-refund').value = state.settings.courierFuelReimbursedDefault === false ? 'no' : 'yes';
+    document.getElementById('r-courier-refund').value = state.settings.courierFuelReimbursedDefault === false ? 'no' : 'yes';
+    if (mode === 'refuel') document.getElementById('r-grade').value = '';
+    financeRefundHelp();
+    document.getElementById('e-service').value = mode === 'expense' ? 'taxi' : 'unassigned';
+    if (mode === 'expense') fillCategories('taxi','other');
+    financeCategoryChange();
+    financeRefreshRefuel();
+  }
+  function financeEditEntry(e) {
+    if (e.type === 'courier') document.getElementById('m-courier-refund').value = reimbursed(e) ? 'yes' : 'no';
+    if (e.type === 'refuel') {
+      document.getElementById('r-courier-refund').value = e.fuelReimbursed === false ? 'no' : 'yes';
+      document.getElementById('r-grade').value = e.fuelGrade || '';
+      financeRefreshRefuel();
+    }
+    financeRefundHelp();
+    if (e.type === 'expense') {
+      const service = expenseService(e);
+      document.getElementById('e-service').value = service;
+      fillCategories(service,e.category || 'other',true);
+      financeCategoryChange();
+    }
+  }
+  function financeSaveEntry(e, old) {
+    if (e.type === 'courier') {
+      e.courierFuelReimbursed = document.getElementById('m-courier-refund').value === 'yes';
+      e.net = shiftNet(e);
+    }
+    if (e.type === 'expense') e.service = document.getElementById('e-service').value;
+    if (e.type === 'refuel') {
+      e.fuelGrade = document.getElementById('r-grade').value.trim();
+      if (e.service === 'courier') e.fuelReimbursed = document.getElementById('r-courier-refund').value === 'yes';
+    }
+    return old ? {...old,...e} : e;
+  }
+  function openPersonal() {
+    openModal('expense');
+    document.getElementById('e-service').value = 'personal';
+    fillCategories('personal','groceries');
+    updateExpenseLabel();
+  }
+  window.Finance = {init:initFinance, render:renderFinance, summary, inPeriod, periodControls:financePeriodControls,
+    currentWeek:()=>{ financeWeek=weekStart(todayStr()); document.getElementById('report-week').value=financeWeek; },
+    selectWeek:selectFinanceWeek, openModal:financeOpenModal, editEntry:financeEditEntry, saveEntry:financeSaveEntry,
+    refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, shiftNet, reimbursed };
+})();
+
