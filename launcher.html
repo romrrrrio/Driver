@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="МаршрутКонтроль">
+<link rel="manifest" href="./launcher.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./mk-icon-180.png">
+<link rel="icon" href="./mk-icon-192.png">
+<title>МаршрутКонтроль</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f172a;color:#f8fafc;font:16px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:24px 18px max(24px,env(safe-area-inset-bottom))}main{max-width:440px;margin:8vh auto}img{border-radius:22px}h1{font-size:26px;margin:12px 0 4px}p,li{color:#cbd5e1}section{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin:18px 0}ol{padding-left:24px}a.action{display:block;background:#2563eb;color:white;border-radius:12px;padding:13px;text-align:center;font-weight:700;text-decoration:none}small{color:#94a3b8}
+</style>
+</head>
+<body>
+<main>
+<img src="./mk-icon-180.png" width="76" height="76" alt="Іконка МаршрутКонтроль">
+<h1>МаршрутКонтроль</h1>
+<p id="intro">Створіть значок для швидкого запуску Telegram-застосунку.</p>
+<section id="steps">
+<b>На iPhone через Safari</b>
+<ol><li>Відкрийте цю сторінку в Safari.</li><li>Натисніть «Поширити».</li><li>Оберіть «На початковий екран» і натисніть «Додати».</li><li>Відкрийте новий значок і підтвердьте перехід у Telegram, якщо система попросить.</li></ol>
+<small>Значок відкриває Telegram. Ваші записи залишаються у Telegram-застосунку.</small>
+</section>
+<a class="action" id="open" href="https://t.me/MarshrutKontrolAccessBot?startapp=mk_home">Відкрити у Telegram</a>
+</main>
+<script>
+(() => {
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!standalone) {
+    document.querySelector('#open').href = 'https://t.me/MarshrutKontrolAccessBot?startapp';
+    return;
+  }
+  document.querySelector('#steps').hidden = true;
+  document.querySelector('#intro').textContent = 'Відкрийте застосунок у Telegram.';
+  // The system may require a tap before opening another app.
+  document.querySelector('#open').href = 'tg://resolve?domain=MarshrutKontrolAccessBot&startapp=mk_home';
+  try { location.href = document.querySelector('#open').href; } catch (_) {}
+  document.querySelector('#open').addEventListener('click', () => {
+    setTimeout(() => { document.querySelector('#open').href = 'https://t.me/MarshrutKontrolAccessBot?startapp=mk_home'; }, 1600);
+  });
+})();
+</script>
+</body>
+</html>

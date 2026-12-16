@@ -2303,6 +2303,64 @@
     }).catch(() => show('Telegram сховище тимчасово недоступне.'));
   } else show('Імпортуйте резервний файл із вебверсії або перевірте копію в Telegram.');
 })();
+</script><script>(() => {
+  const app = window.Telegram?.WebApp;
+  if (!app?.initData) return;
+  const key = 'mk_home_shortcut_' + (window.__mkTgScope || 'guest');
+  const read = () => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const write = value => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch (_) {} };
+  const card = document.createElement('aside');
+  card.className = 'card';
+  card.style.cssText = 'margin:12px 16px 0;padding:12px 16px';
+  card.innerHTML = '<div style="display:flex;align-items:center;gap:12px"><img src="./mk-icon-192.png" alt="" width="44" height="44" style="border-radius:11px"><div style="flex:1"><b>Швидкий запуск</b><div class="fin-muted">Додайте значок на головний екран.</div></div></div><button type="button" class="btn btn-sub" style="width:100%;margin-top:10px" id="mk-home-add">Додати на головний екран</button><p id="mk-home-help" class="fin-muted" hidden></p>';
+  document.querySelector('.header')?.after(card);
+  const button = card.querySelector('button');
+  const help = card.querySelector('p');
+  let status = 'unsupported';
+  let installed = read();
+  if (app.initDataUnsafe?.start_param === 'mk_home') { installed = 'launcher'; write(installed); }
+  function mark() { installed = 'native'; write(installed); card.hidden = true; }
+  function check() {
+    if (typeof app.checkHomeScreenStatus !== 'function' || !app.isVersionAtLeast?.('8.0')) return;
+    try { app.checkHomeScreenStatus(result => {
+      status = result;
+      if (result === 'added') mark();
+      if (result === 'missed' && installed !== 'launcher') { installed = ''; write(''); card.hidden = false; }
+    }); } catch (_) {}
+  }
+  function fallback() {
+    help.hidden = false;
+    help.textContent = 'На iPhone відкрийте сторінку в Safari, натисніть «Поширити» і «На початковий екран».';
+    const url = 'https://romrrrrio.github.io/Driver/launcher.html';
+    try { app.openLink(url); } catch (_) { window.open(url, '_blank', 'noopener'); }
+  }
+  button.addEventListener('click', () => {
+    if ((status === 'missed' || status === 'unknown') && typeof app.addToHomeScreen === 'function') {
+      try {
+        app.addToHomeScreen();
+        help.hidden = false;
+        help.textContent = 'Підтвердьте додавання у вікні Telegram. Якщо вікно не з’явилося, ';
+        const link = document.createElement('button');
+        link.type = 'button'; link.className = 'btn btn-sub'; link.textContent = 'Відкрити інструкцію';
+        link.onclick = fallback; help.append(link);
+        return;
+      } catch (_) {}
+    }
+    fallback();
+  });
+  if (typeof app.onEvent === 'function') {
+    app.onEvent('homeScreenAdded', mark);
+    app.onEvent('activated', check);
+  }
+  const reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'btn btn-sub';
+  reset.textContent = 'Показати додавання значка';
+  reset.style.cssText = 'width:100%;margin:8px 0';
+  reset.onclick = () => { installed = ''; write(''); card.hidden = false; check(); };
+  document.querySelector('#tab-settings')?.append(reset);
+  card.hidden = installed;
+  check();
+})();
 </script></body>
 </html>
 
