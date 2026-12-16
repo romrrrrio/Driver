@@ -240,7 +240,7 @@
     .nav-icon { font-size:18px; }
   }
 </style>
-<script src="https://telegram.org/js/telegram-web-app.js?65"></script><script>window.__mkTgScope = /^\d+$/.test(String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "")) ? String(window.Telegram.WebApp.initDataUnsafe.user.id) : "guest";</script></head>
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script><script>window.__mkTgScope = /^\d+$/.test(String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "")) ? String(window.Telegram.WebApp.initDataUnsafe.user.id) : "guest";</script><style>.telegram-guide-link{display:inline-block;padding:10px 15px;border-radius:10px;background:#287bbd;color:white!important;text-decoration:none;font-weight:600}</style></head>
 <body>
 
 <div class="header">
@@ -465,7 +465,7 @@
       <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Резервна копія - це файл із вашими тарифами та записами. Збережіть його у «Файли» на iPhone або в інше безпечне місце. Для перенесення з Safari чи іншого пристрою натисніть «Відновити» та виберіть файл.</p>
       <div class="storage-status" id="autobackup-status" role="status" aria-live="polite">Перевіряю автоматичне збереження…</div>
       <div class="storage-status" id="storage-protection-status" role="status" aria-live="polite">Перевіряю захист сховища…</div>
-      <button class="btn btn-sub" id="storage-protection-retry" style="display:none;width:100%;margin-bottom:10px;" onclick="requestStorageProtection()">🔒 Повторити запит захисту</button>
+      <button class="btn btn-sub" id="storage-protection-retry" style="display:none;width:100%;margin-bottom:10px;" onclick="requestStorageProtection()">Перевірити захист сховища</button>
       <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Автоматичне збереження та локальна копія захищають від частини збоїв браузера, але не від очищення даних сайту чи втрати телефона. Для копії поза пристроєм збережіть файл у «Файли» або iCloud Drive.</p>
       <div class="actions" style="margin-bottom:0;">
         <button class="btn btn-courier" onclick="exportBackup()">⬇️ Створити копію</button>
@@ -495,7 +495,7 @@
 <section class="card guide-card" id="backup"><h2>6. Збереження даних</h2><p>Записи автоматично зберігаються у сховищі цього браузера. У «Налаштуваннях» → «Резервна копія даних» створіть файл і збережіть його у «Файли» або іншому надійному місці. Для відновлення натисніть «Відновити» та виберіть файл.</p>
 <p>Для перенесення між пристроями за бажанням відкрийте «Резервна копія в Telegram» у налаштуваннях. Спочатку перевірте або імпортуйте копію, потім підтвердьте синхронізацію.</p>
 <div class="note">Браузер може очистити локальне сховище. Окремий файл резервної копії допоможе відновити записи. Не надсилайте його в публічні групи.</div></section>
-<section class="card guide-card" id="community"><h2>7. Спільнота</h2><p><a href="https://t.me/MarshrutKontrolNews" target="_blank" rel="noopener">Канал оновлень</a> · <a href="https://t.me/MarshrutKontrolUA" target="_blank" rel="noopener">Група користувачів</a></p><p>Для отримання посилання відкрийте <a href="https://t.me/MarshrutKontrolAccessBot" target="_blank" rel="noopener">бота доступу</a> і натисніть Start.</p></section>
+<section class="card guide-card" id="community"><p><a class="telegram-guide-link" href="https://t.me/MarshrutKontrolAccessBot/marshrut" target="_blank" rel="noopener">Перейти в Telegram</a></p><h2>7. Спільнота</h2><p><a href="https://t.me/MarshrutKontrolNews" target="_blank" rel="noopener">Канал оновлень</a> · <a href="https://t.me/MarshrutKontrolUA" target="_blank" rel="noopener">Група користувачів</a></p><p>Для отримання посилання відкрийте <a href="https://t.me/MarshrutKontrolAccessBot" target="_blank" rel="noopener">бота доступу</a> і натисніть Start.</p></section>
 
 <p><a href="guide.html">Відкрити гайд окремою сторінкою</a></p></div></div></div>
 <!-- МОДАЛЬНЕ ВІКНО ДОДАВАННЯ -->
@@ -1539,34 +1539,51 @@
     await storeAutoBackup();
   }
 
-  async function checkStorageProtection(askForPersistence = false) {
+  let protectionDenied = false;
+  const inTelegram = () => Boolean(window.Telegram?.WebApp?.initData);
+  async function checkStorageProtection() {
     const status = document.getElementById('storage-protection-status');
     const retry = document.getElementById('storage-protection-retry');
-    if (!navigator.storage || !navigator.storage.persisted) {
-      status.classList.remove('protected');
-      status.innerText = 'Цей браузер не повідомляє, чи захищене сховище від автоматичного очищення. Регулярно зберігайте копію у «Файли» або iCloud Drive.';
-      retry.style.display = 'none';
+    const storage = navigator.storage;
+    status.classList.remove('protected');
+    retry.style.display = 'none';
+    if (!storage?.persisted) {
+      status.textContent = 'Середовище не повідомляє про захист локального сховища. Зберігайте окрему резервну копію.';
       return;
     }
     try {
-      let persisted = await navigator.storage.persisted();
-      if (!persisted && askForPersistence && navigator.storage.persist) {
-        persisted = await navigator.storage.persist();
-      }
+      const persisted = await storage.persisted();
       status.classList.toggle('protected', persisted);
-      status.innerText = persisted
-        ? 'Захист сховища ввімкнений: iPhone має рідше видаляти дані автоматично через нестачу місця. Резервна копія все одно потрібна.'
-        : 'Підвищений захист сховища не активований. Додайте додаток на головний екран і натисніть «Повторити запит захисту». До цього регулярно зберігайте копію у «Файли» або iCloud Drive.';
-      retry.style.display = persisted || !navigator.storage.persist ? 'none' : 'block';
-    } catch (err) {
-      status.classList.remove('protected');
-      status.innerText = 'Не вдалося перевірити захист сховища. Зберігайте резервну копію у «Файли» або iCloud Drive.';
-      retry.style.display = navigator.storage.persist ? 'block' : 'none';
+      if (persisted) {
+        status.textContent = 'Браузер підтвердив постійне локальне сховище. Резервна копія все одно потрібна.';
+      } else if (protectionDenied && inTelegram()) {
+        status.textContent = 'Telegram не підтвердив постійне локальне сховище. Записи зберігаються на пристрої. За бажанням увімкніть «Резервна копія в Telegram» нижче або збережіть файл.';
+      } else {
+        status.textContent = inTelegram()
+          ? 'Постійний захист локального сховища не підтверджено. Можна перевірити доступність запиту або зберегти резервну копію.'
+          : 'Постійний захист локального сховища не підтверджено. Можна надіслати запит браузеру. Зберігайте резервну копію.';
+        retry.style.display = storage.persist && !protectionDenied ? 'block' : 'none';
+      }
+    } catch (_) {
+      status.textContent = 'Не вдалося перевірити захист локального сховища. Збережіть резервну копію.';
     }
   }
-
-  function requestStorageProtection() {
-    checkStorageProtection(true);
+  async function requestStorageProtection() {
+    const status = document.getElementById('storage-protection-status');
+    const retry = document.getElementById('storage-protection-retry');
+    if (!navigator.storage?.persist) return;
+    retry.disabled = true;
+    try {
+      // Request immediately in the click handler to retain user activation.
+      const granted = await navigator.storage.persist();
+      protectionDenied = !granted;
+      await checkStorageProtection();
+      if (!granted && !inTelegram()) status.textContent = 'Браузер не надав постійний захист. Збережіть резервну копію у надійному місці.';
+    } catch (_) {
+      protectionDenied = true;
+      await checkStorageProtection();
+      status.textContent = 'Запит захисту недоступний у цьому середовищі. Збережіть резервну копію.';
+    } finally { retry.disabled = false; }
   }
 
   function isIOSDevice() {
@@ -2127,7 +2144,7 @@
   document.getElementById('r-price').addEventListener('input', updateRefuelTotal);
   render();
 
-  checkStorageProtection(true);
+  checkStorageProtection();
   initializeAutoBackup();
 
   document.getElementById('offline-status').innerText = '● Версія Telegram';
