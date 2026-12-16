@@ -2432,7 +2432,7 @@
   const box = document.createElement('section');
   box.className = 'card';
   box.style.cssText = 'margin:12px 0;padding:14px;overflow-wrap:anywhere';
-  box.innerHTML = '<b>Статистика використання</b><p class="fin-muted">За бажанням дозвольте рахувати активні облікові записи. На Cloudflare передається підпис Telegram для перевірки. Зберігаються лише код облікового запису та дата відкриття до 90 днів. Фінансові записи й ім’я не зберігаються.</p><p class="mk-usage-status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Вимкнути</button></div>';
+  box.innerHTML = '<b>Статистика використання</b><p class="fin-muted">За бажанням дозвольте рахувати активні облікові записи. Для перевірки на Cloudflare передаються дані запуску Telegram, зокрема ID та доступні поля профілю. У сховищі залишаються лише код, створений з ID, і дата відкриття до 90 днів. Ім’я та фінансові записи не зберігаються.</p><p class="mk-usage-status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-sub" data-choice="yes">Дозволити</button><button type="button" class="btn btn-sub" data-choice="no">Вимкнути</button></div>';
   settings?.append(box);
   let banner;
   function refresh(message) {
