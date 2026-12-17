@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marshrut-kontrol-shell-v23';
+const CACHE_NAME = 'marshrut-kontrol-shell-v24';
 const APP_ROOT = self.registration.scope;
 const APP_SHELL = [
   APP_ROOT,
