@@ -1035,6 +1035,7 @@
       document.querySelector('#expense-name-group label').innerText = 'Назва або примітка';
       document.getElementById('e-name').placeholder = 'Наприклад: Мийка або назва застосунку';
       document.getElementById('e-category').value = 'other';
+      window.syncExpenseCategoryPicker?.();
       document.getElementById('e-name').value = '';
       document.getElementById('e-amount').value = '';
     } else if (mode === 'refuel') {
@@ -1076,6 +1077,7 @@
       updateRefuelTotal();
     } else if (entry.type === 'expense') {
       document.getElementById('e-category').value = entry.category || 'other';
+      window.syncExpenseCategoryPicker?.();
       document.getElementById('e-name').value = entry.name || '';
       document.getElementById('e-amount').value = Number(entry.amount) || '';
     } else {
@@ -1655,6 +1657,76 @@
 })();
 
 </script>
+
+<!-- Expense category picker: an inline, top-first list on all devices. -->
+<style>
+.expense-picker-wrap select[hidden]{display:none!important}
+.expense-picker-wrap::after{display:none!important}
+.expense-picker-trigger,.expense-picker-option{font:inherit;color:var(--text,#e5edf7);text-align:left;cursor:pointer}
+.expense-picker-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--border,#40516a);border-radius:10px;background:var(--input,#152238);min-height:46px}
+.expense-picker-trigger::after{content:'▾';color:var(--blue,#68a6ff)}
+.expense-picker-trigger[aria-expanded="true"]::after{content:'▴'}
+.expense-picker-list{margin-top:6px;max-height: min(300px, 40vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border,#40516a);border-radius:10px;background:var(--card,#223146);padding:4px}
+.expense-picker-list[hidden]{display:none!important}
+.expense-picker-option{display:block;width:100%;border:0;border-radius:6px;background:transparent;padding:11px 10px;line-height:1.35;overflow-wrap:anywhere}
+.expense-picker-option[aria-pressed="true"]{background:rgba(70,135,245,.19);font-weight:700}
+.expense-picker-option:focus-visible,.expense-picker-trigger:focus-visible{outline:2px solid var(--blue,#68a6ff);outline-offset:-2px}
+</style>
+<script>
+(function(){
+  const select=document.getElementById('e-category');
+  if(!select) return;
+  const wrap=select.parentElement;
+  wrap.classList.add('expense-picker-wrap');
+  select.hidden=true;
+  const trigger=document.createElement('button');
+  trigger.type='button'; trigger.id='expense-picker-trigger'; trigger.className='expense-picker-trigger';
+  trigger.setAttribute('aria-expanded','false'); trigger.setAttribute('aria-controls','expense-picker-list');
+  const label=document.querySelector('label[for="e-category"]');
+  if(label) label.htmlFor=trigger.id;
+  const list=document.createElement('div');
+  list.id='expense-picker-list'; list.className='expense-picker-list'; list.hidden=true;
+  list.setAttribute('role','group'); list.setAttribute('aria-label','Категорії витрат');
+  wrap.append(trigger,list);
+  function close(){list.hidden=true;trigger.setAttribute('aria-expanded','false');}
+  function sync(){
+    close();
+    trigger.textContent=select.selectedOptions[0]?.textContent || 'Оберіть категорію';
+    list.replaceChildren();
+    for(const option of select.options){
+      const button=document.createElement('button');
+      button.type='button';button.className='expense-picker-option';button.textContent=option.textContent;
+      button.setAttribute('aria-pressed',String(option.value===select.value));
+      button.onclick=()=>{
+        select.value=option.value;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+        sync(); trigger.focus();
+      };
+      list.append(button);
+    }
+  }
+  trigger.onclick=()=>{
+    if(!list.hidden){close();return;}
+    sync();list.hidden=false;trigger.setAttribute('aria-expanded','true');list.scrollTop=0;
+    requestAnimationFrame(()=>list.scrollIntoView({block:'nearest'}));
+  };
+  wrap.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close();trigger.focus();}
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!list.hidden){
+      e.preventDefault();
+      const buttons=[...list.querySelectorAll('button')];
+      const index=buttons.indexOf(document.activeElement);
+      const next=index<0?0:Math.max(0,Math.min(buttons.length-1,index+(e.key==='ArrowDown'?1:-1)));
+      buttons[next]?.focus();
+    }
+  });
+  select.addEventListener('change',sync);
+  new MutationObserver(sync).observe(select,{childList:true});
+  window.syncExpenseCategoryPicker=sync;
+  sync();
+})();
+</script>
+
 </body>
 </html>
 
