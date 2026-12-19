@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-FedM5F1zexqtz84QoSpCVEw8H2xTnytXYGh/EfibQxE=' 'sha256-1sQ7XWVchDjBBMHpmLwstgxjQLZI4mAJNYBOvGgRBNQ=' 'sha256-q5Y6D0sEIsW1RZ04/BM27oL6ODAaf6z7Nkz14S0gGkc=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-ZndExoaegxo/95Qm/JTedgvruPiAdyATQX9Qxbf2OdY=' 'sha256-amoX/kTIDwXyrnOdMQ/y0e5MzelxaqnnsPop6ez2Twg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-FedM5F1zexqtz84QoSpCVEw8H2xTnytXYGh/EfibQxE=' 'sha256-1sQ7XWVchDjBBMHpmLwstgxjQLZI4mAJNYBOvGgRBNQ=' 'sha256-q5Y6D0sEIsW1RZ04/BM27oL6ODAaf6z7Nkz14S0gGkc=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-ZndExoaegxo/95Qm/JTedgvruPiAdyATQX9Qxbf2OdY=' 'sha256-1P8wUhGanOfHgbLeWg5wH1SlCqWXLlBki5cM6pXwwPk=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -269,7 +269,7 @@
 .nav .nav-item:focus-visible{outline:2px solid #80c5ff}
 .split-title>.mk-glyph{margin-right:6px}.split-title:has(>.mk-glyph){justify-content:flex-start;align-items:center}
 .btn .mk-glyph{margin-right:3px}.edit-btn .mk-glyph,.del-btn .mk-glyph{width:18px;height:18px}
-@media(max-width:355px){.nav{left:4px;right:4px;padding:4px 2px}.nav .nav-item{font-size:8.7px;letter-spacing:-.32px}.nav .mk-glyph{width:21px;height:21px}}</style></head>
+@media(max-width:355px){.nav{left:4px;right:4px;padding:4px 2px}.nav .nav-item{font-size:8.7px;letter-spacing:-.32px}.nav .mk-glyph{width:21px;height:21px}}</style><style>#mk-sync-panel button:active{transform:scale(.975);filter:brightness(1.4)}#mk-sync-panel [aria-busy=true] button{opacity:.62;pointer-events:none}#mk-sync-panel button:disabled{opacity:.65}#mk-sync-panel button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}</style></head>
 <body>
 
 <div class="header">
@@ -2622,10 +2622,20 @@
   const settings=document.getElementById('tab-settings');
   (settings.querySelector?.('.container')||settings).prepend(panel);
   const status=panel.querySelector('p[role=status]'), actions=panel.querySelector('div');
+  actions.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px';
   const badge=document.createElement('small');
   badge.setAttribute('role','status'); badge.style.cssText='display:none;padding:4px 12px;color:inherit;opacity:.8';
   document.querySelector('.header')?.after(badge);
-  const show=(s,attention=false)=>{status.textContent=s; badge.textContent=s; badge.style.display=attention?'block':'none';};
+  const last=document.createElement('small');
+  status.after(last);
+  last.style.cssText='display:block;color:var(--muted);margin-bottom:8px';
+  status.setAttribute('aria-live','polite');
+  const show=(s,attention=false)=>{
+    status.textContent=s;status.style.cssText='padding:10px 12px;border-radius:10px;background:var(--card2);border-left:3px solid '+(attention?'#ecac40':s.startsWith('Синхронізовано')?'#28bd92':'var(--blue)');
+    badge.textContent=s; badge.style.display=attention?'block':'none';
+    if(panel.open && typeof status.animate==='function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      status.animate([{backgroundColor:'rgba(70,148,255,.34)'},{backgroundColor:'transparent'}],{duration:750});
+  };
   const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch{return {};}};
   let meta=read(), base=null, busy=false, applying=false, timer, failures=0, unresolved=null;
   let localReady;
@@ -2650,6 +2660,7 @@
       const saved=await stored('get',null,switchBackup);
       if(!saved) {show('Копії після зміни акаунта ще немає.',true);return;}
       downloadCopy(saved.state,'marshrut-kontrol-before-account-change.json');
+      show('Завантаження копії запущено. Перевірте файли на пристрої.');
     } catch {show('Не вдалося відкрити локальну копію.',true);}
   }
   async function changeAccount() {
@@ -2679,9 +2690,33 @@
       ' Введіть код із потрібного Telegram.'+(revoked?'':' Сервер не підтвердив вихід.'),true);
   }
   const valid=s=>s && s.settings && typeof s.settings==='object' && Array.isArray(s.entries);
+  let pending=false;
   const button=(label,fn)=>{
     const b=document.createElement('button'); b.type='button'; b.className='btn btn-sub';
-    b.textContent=label; b.onclick=fn; actions.append(b); return b;
+    b.textContent=label;
+    b.style.cssText='width:100%;min-height:50px;margin:0;touch-action:manipulation;white-space:normal;line-height:1.35';
+    if(['Перевірити зараз','Підключити','Скопіювати код'].includes(label)||(!inTg&&label==='Підключити вебверсію'))b.className='btn btn-courier';
+    if(label==='Відключити синхронізацію')b.style.cssText+=';color:#ffaaa5;border-color:#a55050;background:transparent';
+    b.onclick=async()=>{
+      if(pending || b.disabled)return;
+      const isCopy=label==='Скопіювати код';
+      const progress=label==='Перевірити зараз'?'Перевіряємо зміни…':
+        label.includes('копію')?'Готуємо копію…':label.startsWith('Відключити')?'Відключаємо…':
+        label.includes('код')||label==='Підключити вебверсію'&&inTg?'Створюємо код…':
+        label.startsWith('Підключити')?'Підключаємо…':'Перевіряємо дані…';
+      pending=true;
+      actions.setAttribute('aria-busy','true');
+      if(!isCopy){b.disabled=true;b.textContent=progress;show(progress);}
+      try{
+        await fn();
+        if(!isCopy && status.textContent===progress)show('Дію скасовано. Зміни не внесено.');
+      }catch{show('Не вдалося завершити дію. Перевірте з’єднання й повторіть спробу.',true);}
+      finally{
+        pending=false;actions.setAttribute('aria-busy','false');
+        if(!isCopy){b.disabled=false;b.textContent=label;}
+      }
+    };
+    actions.append(b); return b;
   };
   async function api(path,body={},token=meta.token) {
     const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),15000);
@@ -2748,7 +2783,7 @@
   }
   async function remember(revision,s,token) {
     if(meta.token!==token) return;
-    const next={token,revision,state:s};
+    const next={token,revision,state:s,checkedAt:Date.now()};
     await stored('put',next); base=next;
   }
   function schedule(delay=2000) {
@@ -2768,6 +2803,7 @@
         if(token!==meta.token) return;
         if(!/^[a-f0-9]{32}$/.test(r.code)) throw Error('code');
         const item=pairing={token,until,code:r.code};
+        show('Код готовий. Скопіюйте його нижче.');
         expiryTimer=setTimeout(()=>{
           if(pairing!==item)return;
           pairing=null;render();
@@ -2808,6 +2844,7 @@
     actions.append(hint);
   }
   function render() {
+    last.textContent=meta.token && base?.token===meta.token && base.checkedAt?'Остання перевірка · '+new Date(base.checkedAt).toLocaleString('uk-UA'):'';
     if(pairing && pairing.token!==meta.token){pairing=null;clearTimeout(expiryTimer);}
     actions.replaceChildren();
     panel.querySelector('p').hidden=!!meta.token;
@@ -2825,7 +2862,9 @@
         const input=document.createElement('input'); input.placeholder='Код із Telegram';
         input.setAttribute('aria-label','Код підключення');input.autocomplete='off';input.style.cssText='width:100%;box-sizing:border-box;min-width:0;padding:12px;border-radius:10px;font-size:16px';actions.append(input);
         button('Підключити вебверсію',async()=>{
-          if(busy) return;
+          if(busy){show('Перевірка вже триває.');return;}
+          if(!navigator.onLine){show('Для підключення потрібен інтернет.',true);return;}
+          if(!/^[a-f0-9]{32}$/i.test(input.value.trim().replace(/[\s-]/g,''))){show('Вставте повний одноразовий код із Telegram. Він містить 32 символи.');input.focus?.();return;}
           busy=true;
           let result;
           try {
@@ -2861,6 +2900,7 @@
       button('Зберегти копію цього пристрою',()=>{
         const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));
         const a=document.createElement('a');a.href=url;a.download='marshrut-kontrol-backup.json';a.click();
+        show('Завантаження копії запущено. Перевірте файли на пристрої.');
         setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
       const choose=async selection=>{
@@ -2891,18 +2931,27 @@
       actions.append(details);
       button('Застосувати вибір',()=>{
         if(unresolved.conflicts.some(c=>!selections[c.key])) {show('Оберіть версію для кожної суперечності.',true);return;}
-        choose(selections);
+        return choose(selections);
       });
       return;
     }
+    button('Перевірити зараз',async()=>{
+      if(!navigator.onLine){show('Немає інтернету. Перевірка відбудеться після повернення мережі.',true);return;}
+      if(busy){show('Обмін даними вже триває.');return;}
+      await sync();
+    });
     if(inTg) pairActions();
-    button('Перевірити зараз',()=>sync());
+    const divider=document.createElement('small');
+    divider.textContent='Керування підключенням';
+    divider.style.cssText='border-top:1px solid var(--border);padding-top:18px;margin-top:8px;color:var(--muted);font-weight:600';
+    actions.append(divider);
     if(!inTg) {
       button('Змінити Telegram-акаунт',changeAccount);
       button('Завантажити копію перед зміною акаунта',recoveryCopy);
     }
     button('Відключити синхронізацію',async()=>{
-      if(busy || !confirm('Відключити цей пристрій? Локальні записи та хмарна копія залишаться.')) return;
+      if(busy){show('Дочекайтеся завершення обміну й повторіть спробу.');return;}
+      if(!confirm('Відключити цей пристрій? Локальні записи та хмарна копія залишаться.')) return;
       const token=meta.token;
       let revoked=false;
       try {await api('/auth/logout',{},token);revoked=true;} catch {}
@@ -2919,7 +2968,7 @@
   async function sync(resolution) {
     if(typeof navigator.locks?.request==='function') {
       return navigator.locks.request(key,{ifAvailable:true},async lock=>{
-        if(!lock) {schedule(3000);return;}
+        if(!lock) {show('Інша вкладка вже синхронізується. Повторимо за 3 секунди.');schedule(3000);return;}
         await loadBase(); return syncWork(resolution);
       }).catch(()=>show('Локальне сховище недоступне. Перевірте налаштування браузера.',true));
     }
@@ -2982,7 +3031,7 @@
         }
         if(!merge.equal(latest,rebase.state) && !await apply(rebase.state,latest)) continue;
         await remember(revision,target,token);
-        failures=0;unresolved=null;show('Синхронізовано.');render();
+        failures=0;unresolved=null;show('Синхронізовано. Записів у хмарі: '+target.entries.length+'.');render();
         if(!merge.equal(snapshot(),target)) schedule();
         return;
       }
@@ -3032,6 +3081,7 @@
   });
   setInterval(()=>{if(!document.hidden && !unresolved) sync();},300000);
   render();
+  show(meta.token?'Перевіряємо зміни…':'Синхронізацію не підключено.');
   if(meta.token) {
     if(!navigator.onLine) show('Офлайн. Зміни залишаються на пристрої.',true);
     loadBase().then(()=>sync()).catch(()=>show('Локальне сховище недоступне. Перевірте налаштування браузера.',true));
