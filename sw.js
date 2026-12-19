@@ -1,4 +1,4 @@
-const CACHE='marshrut-kontrol-shell-v34-web-size';
+const CACHE='marshrut-kontrol-shell-v35-discovery';
 const ROOT=self.registration.scope;
 const files=['','index.html','finance.js','wallet.js',
   'guide.html','manifest.webmanifest','icon.svg','apple-touch-icon.png','icon-192.png',
