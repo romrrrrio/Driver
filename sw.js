@@ -1,4 +1,4 @@
-const CACHE='marshrut-kontrol-shell-v30-secure';
+const CACHE='marshrut-kontrol-shell-v31-link';
 const ROOT=self.registration.scope;
 const files=['','index.html','finance.js','wallet.js',
   'guide.html','manifest.webmanifest','icon.svg','apple-touch-icon.png','icon-192.png',
