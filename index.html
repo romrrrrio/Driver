@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-FedM5F1zexqtz84QoSpCVEw8H2xTnytXYGh/EfibQxE=' 'sha256-1sQ7XWVchDjBBMHpmLwstgxjQLZI4mAJNYBOvGgRBNQ=' 'sha256-q5Y6D0sEIsW1RZ04/BM27oL6ODAaf6z7Nkz14S0gGkc=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-ZndExoaegxo/95Qm/JTedgvruPiAdyATQX9Qxbf2OdY=' 'sha256-1P8wUhGanOfHgbLeWg5wH1SlCqWXLlBki5cM6pXwwPk=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="МаршрутКонтроль">
@@ -269,7 +269,45 @@
 .nav .nav-item:focus-visible{outline:2px solid #80c5ff}
 .split-title>.mk-glyph{margin-right:6px}.split-title:has(>.mk-glyph){justify-content:flex-start;align-items:center}
 .btn .mk-glyph{margin-right:3px}.edit-btn .mk-glyph,.del-btn .mk-glyph{width:18px;height:18px}
-@media(max-width:355px){.nav{left:4px;right:4px;padding:4px 2px}.nav .nav-item{font-size:8.7px;letter-spacing:-.32px}.nav .mk-glyph{width:21px;height:21px}}</style><style>#mk-sync-panel button:active{transform:scale(.975);filter:brightness(1.4)}#mk-sync-panel [aria-busy=true] button{opacity:.62;pointer-events:none}#mk-sync-panel button:disabled{opacity:.65}#mk-sync-panel button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}</style></head>
+@media(max-width:355px){.nav{left:4px;right:4px;padding:4px 2px}.nav .nav-item{font-size:8.7px;letter-spacing:-.32px}.nav .mk-glyph{width:21px;height:21px}}</style><style>html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { font-size:1.0625rem; padding-bottom:calc(118px + env(safe-area-inset-bottom)); }
+.header h1 { font-size:clamp(19px,5.5vw,22px); }
+.header span,.net-label,.hint,.stat-box .lbl { font-size:.875rem; }
+.container,.modal-box { max-width:610px; }
+.period-btn,.btn-sub,.guide-card p,.guide-card li,.guide-intro,
+body .wallet-intro,body #mk-sync-panel p,.storage-status,.backup-help,.ios-storage-notice { font-size:1rem; }
+.period-btn,.period-input { min-height:46px; padding:10px 6px; }
+body .period-input,body .form-group :is(select,input,textarea),body .expense-picker-wrap button { font-size:1.0625rem; }
+.period-picker label,.form-group label,.split-line,body .fin-row,body .fin-detail summary,
+#tax-panel p,#tax-panel label,#tax-title,.badge { font-size:.9375rem; }
+body .fin-muted,body .wallet-balances small,.guide-note { font-size:.875rem; }
+.net-val { font-size:clamp(2.125rem,9.6vw,2.5rem); overflow-wrap:anywhere; }
+.btn:not(.btn-sub),.stat-box .val,.split-title,.guide-card h3,#tax-panel summary { font-size:1.0625rem; }
+.modal-head h2,body .wallet-balances b { font-size:1.25rem; }
+.close-btn { width:44px;height:44px;flex:none; }
+.stats-row { grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.stat-box { padding:11px 4px; }
+.stat-box,.wallet-balances>div,.btn,.split-net { min-width:0;overflow-wrap:anywhere; }
+.nav .nav-item { font-size:clamp(10px,2.86vw,13px);min-height:60px; }
+.nav .mk-glyph { width:26px;height:26px; }
+.nav .nav-icon { height:28px; }
+.guide-inline nav.toc { display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px; }
+.guide-inline nav.toc a { display:flex;align-items:center;min-height:44px;padding:8px 12px;background:var(--card2);border-radius:12px;color:#acd4ff;font-size:.9375rem;text-decoration:none; }
+.guide-inline a { overflow-wrap:anywhere; }
+@media(max-width:340px){.period-bar .period-btn{font-size:.875rem;letter-spacing:-.2px}}
+.nav { left:5px;right:5px;padding-inline:3px; }
+@media(max-width:380px){
+  .header,.container,.period-picker,.period-bar { padding-inline:10px; }
+  .card,.modal-box { padding-inline:12px; }
+  .period-btn { font-size:.9375rem;padding-inline:3px; }
+  .stat-box .val { font-size:1rem; }
+  .stat-box .lbl { font-size:.8125rem; }
+  .nav .nav-item { font-size:clamp(9px,2.78vw,10.5px);letter-spacing:-.3px; }
+  .nav .mk-glyph { width:24px;height:24px; }
+  .nav { left:3px;right:3px; }
+  .header span {font-size:.8125rem}
+}
+</style><style>#mk-sync-panel button:active{transform:scale(.975);filter:brightness(1.4)}#mk-sync-panel [aria-busy=true] button{opacity:.62;pointer-events:none}#mk-sync-panel button:disabled{opacity:.65}#mk-sync-panel button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}</style></head>
 <body>
 
 <div class="header">
