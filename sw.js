@@ -1,83 +1,45 @@
-const CACHE_NAME = 'marshrut-kontrol-shell-v24';
-const APP_ROOT = self.registration.scope;
-const APP_SHELL = [
-  APP_ROOT,
-  new URL('index.html', APP_ROOT).href,
-  new URL('finance.js', APP_ROOT).href,
-  new URL('wallet.js', APP_ROOT).href,
-  new URL('guide.html', APP_ROOT).href,
-  new URL('manifest.webmanifest', APP_ROOT).href,
-  new URL('icon.svg', APP_ROOT).href,
-  new URL('apple-touch-icon.png', APP_ROOT).href,
-  new URL('icon-192.png', APP_ROOT).href,
-  new URL('icon-512.png', APP_ROOT).href,
-  new URL('mk-icon-180.png', APP_ROOT).href,
-  new URL('mk-icon-192.png', APP_ROOT).href,
-  new URL('mk-icon-512.png', APP_ROOT).href
-];
-
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+const CACHE='marshrut-kontrol-shell-v30-secure';
+const ROOT=self.registration.scope;
+const files=['','index.html','finance.js','wallet.js',
+  'guide.html','manifest.webmanifest','icon.svg','apple-touch-icon.png','icon-192.png',
+  'icon-512.png','mk-icon-180.png','mk-icon-192.png','mk-icon-512.png'];
+const urls=files.map(f=>new URL(f,ROOT).href);
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(urls.map(u=>new Request(u,{cache:'reload'}))))
+    .then(()=>self.skipWaiting()));
 });
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys
-        .filter(key => key.startsWith('marshrut-kontrol-') && key !== CACHE_NAME)
-        .map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('marshrut-kontrol-shell-') && k!==CACHE)
+    .map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !url.href.startsWith(APP_ROOT)) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
+self.addEventListener('fetch',e=>{
+  const req=e.request, u=new URL(req.url);
+  if(req.method!=='GET' || u.origin!==self.location.origin || !u.href.startsWith(ROOT)) return;
+  const clean=new URL(u);clean.search='';clean.hash='';
+  if(req.mode==='navigate') {
+    e.respondWith((async()=>{
+      const cache=await caches.open(CACHE), controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),2500);
       try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
-          if (url.pathname === new URL(APP_ROOT).pathname || url.pathname === new URL('index.html', APP_ROOT).pathname) {
-            await cache.put(APP_ROOT, response.clone());
-          }
+        const r=await fetch(req,{signal:controller.signal});
+        if(r.ok && (clean.href===ROOT || clean.href===new URL('index.html',ROOT).href)) {
+          // The installed shell remains the offline fallback until the next worker activates.
+          return r;
         }
-        return response;
+        return r;
       } catch {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(request, { ignoreSearch: true }))
-          || (await cache.match(APP_ROOT))
-          || (await cache.match(new URL('index.html', APP_ROOT).href))
-          || new Response('Офлайн-копія ще не збережена. Підключіться до інтернету та відкрийте додаток один раз.', {
-            status: 503,
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-          });
-      }
+        return (await cache.match(clean.href)) ||
+          (clean.href===ROOT || clean.href===new URL('index.html',ROOT).href
+            ? await cache.match(new URL('index.html',ROOT).href) : null) ||
+          new Response('Для першого відкриття цього розділу потрібен інтернет.',{status:503,
+            headers:{'content-type':'text/plain; charset=utf-8'}});
+      } finally {clearTimeout(timeout);}
     })());
     return;
   }
-
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response && response.ok) await cache.put(request, response.clone());
-      return response;
-    } catch {
-      return new Response('', { status: 503, statusText: 'Offline' });
-    }
+  if(!urls.includes(clean.href)) return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    return (await cache.match(clean.href)) || fetch(req);
   })());
 });
-

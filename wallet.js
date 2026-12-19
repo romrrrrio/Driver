@@ -115,7 +115,7 @@
     const total=expenses.reduce((sum,e)=>sum+n(e.amount),0);
     const groups=[['taxi','Таксі'],['courier','Кур’єр'],['personal','Особисті'],['shared','Спільні'],['unassigned','Без напрямку']];
     const expenseList=document.getElementById('wallet-expense-list');
-    expenseList.innerHTML='<div class="fin-row"><span>Усі записи витрат ('+expenses.length+')</span><b>'+esc(fmt(total))+'</b></div>'+
+    expenseList.innerHTML=Finance.taxRows(state.entries.filter(Finance.inPeriod))+'<div class="fin-row"><span>Окремо внесені витрати ('+expenses.length+')</span><b>'+esc(fmt(total))+'</b></div>'+
       '<p class="fin-muted">Поповнення рахунку таксі показано серед записів окремо як переказ.</p>'+
       groups.map(([service,label])=>{
         const items=expenses.filter(e=>Finance.expenseService(e)===service);
@@ -124,7 +124,7 @@
         return '<details class="fin-detail"><summary>'+esc(label)+' ('+items.length+') <b>'+esc(fmt(amount))+'</b></summary>'+
           items.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e=>
             '<div class="fin-row"><span>'+esc(String(e.date||'').split('-').reverse().join('.')+' · '+Finance.categoryName(e)+(e.name?' · '+e.name:''))+
-            '</span><b>'+esc(fmt(e.amount))+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+state.entries.indexOf(e)+')">✎</button></div>').join('')+
+            '</span><b>'+esc(fmt(e.amount))+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+state.entries.indexOf(e)+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3Q18 2 19 3L21 5Q22 6 21 7L8 20 3 21ZM15 5 19 9"/></svg></button></div>').join('')+
           (service==='unassigned'?'<p class="fin-muted">Відредагуйте запис, щоб вказати напрямок. Ці суми вже враховані в загальному результаті.</p>':'')+'</details>';
       }).join('')+(expenses.length?'':'<p class="fin-muted">За обраний період записів витрат немає. Спробуйте обрати місяць.</p>');
     document.querySelectorAll('[data-wallet-period]').forEach(b=>b.classList.toggle('active',b.dataset.walletPeriod===currentPeriod));
@@ -261,8 +261,9 @@
     const title=e.type==='income'?incomeName(e):e.direction==='withdraw'?'На баланс місяця':'До заощаджень';
     const amount=(e.type==='income'||e.direction==='withdraw'?'+':'−')+fmt(e.amount);
     return '<div class="hist-item"><div><b>'+esc(title)+(e.name?' · '+esc(e.name):'')+'</b><div class="fin-muted">'+esc(e.date||'')+'</div></div>'+
-      '<div class="entry-controls"><b>'+esc(amount)+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+index+')">✎</button>'+
-      '<button class="del-btn" aria-label="Видалити" onclick="deleteEntryAt('+index+')">✕</button></div></div>';
+      '<div class="entry-controls"><b>'+esc(amount)+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+index+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3Q18 2 19 3L21 5Q22 6 21 7L8 20 3 21ZM15 5 19 9"/></svg></button>'+
+      '<button class="del-btn" aria-label="Видалити" onclick="deleteEntryAt('+index+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6H21M9 6V3H15V6M5 6 6 19Q6 21 8 21H16Q18 21 18 19L19 6M10 10V17M14 10V17"/></svg></button></div></div>';
   }
   window.Wallet={init,render,open,close,edit,canDelete,historyItem,incomeName,showReport,showAnalytics,selectPeriod,selectDate};
 })();
+

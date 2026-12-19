@@ -1,5 +1,74 @@
 (() => {
-  const names = {
+  const el=id=>document.getElementById(id);
+  const taxes=['fop-single','fop-esv','fop-vz','fop-other'];
+  const taxOf=e=>['taxi','courier'].includes(e.type)&&e.date>='2027-01-01'&&['gross','net'].includes(e.shiftTax?.mode)&&Number.isSafeInteger(e.shiftTax.cents)&&e.shiftTax.cents>0?e.shiftTax.cents/100:0;
+  const due=e=>e.shiftTax?.mode==='gross'?taxOf(e):0;
+  const taxItems=entries=>entries.filter(e=>due(e)).map(e=>({date:e.date,type:'expense',service:e.type,category:'platform-tax',amount:due(e)}));
+  function taxRows(entries){
+    const sum=f=>entries.reduce((s,e)=>s+f(e),0);
+    const paid=sum(e=>e.shiftTax?.mode==='net'?taxOf(e):0),deduct=sum(due),fop=sum(e=>e.type==='expense'&&taxes.includes(e.category)?num(e.amount):0);
+    const turnover=sum(e=>['courier','taxi'].includes(e.type)&&e.shiftTax?.mode==='fop'&&Number.isSafeInteger(e.shiftTax.base)?e.shiftTax.base/100:0);
+    return (turnover?row('Внесений оборот ФОП · довідково',money(turnover)):'')+(paid?row('Уже утримано · довідково',money(paid)):'')+
+      (deduct?row('Податок платформи у витратах',money(deduct)):'')+(fop?row('Платежі ФОП у витратах',money(fop)):'');
+  }
+  function cents(id){
+    const input=el(id);
+    if(input.validity?.badInput)return NaN;
+    if(input.value==='')return null;
+    const value=Number(input.value),rounded=Math.round(value*100);
+    return value>=0&&Number.isSafeInteger(rounded)&&rounded/100===value?rounded:NaN;
+  }
+  let extra=false,estimate=false,priorTax=null,untouched=true;
+  function setTax(action){
+    const mode=el('tax-mode');
+    if(action==='more')extra=!extra;
+    else if(action==='method')estimate=!estimate;
+    else {
+      if(action===mode.value)return;
+      mode.value=action;extra=false;estimate=false;
+      el('tax-base').value='';el('tax-actual').value='';
+    }
+    untouched=false;taxUI();
+  }
+  function taxUI(){
+    const mode=el('tax-mode').value,fop=mode==='fop',gross=mode==='gross',visible=gross||extra;
+    const validDate=el('m-date').value>='2027-01-01',baseField=fop||estimate;
+    el('tax-panel').hidden=!validDate&&mode==='off'&&!extra;
+    for(const v of ['off','gross','fop'])el('tax-'+v).setAttribute('aria-pressed',String(v===mode));
+    el('tax-fields').hidden=!visible;el('tax-manual').hidden=baseField;el('tax-base-wrap').hidden=!baseField;
+    el('tax-label').textContent=fop?'Оборот за зміну, ₴':'Сума для розрахунку зі звіту, ₴';
+    el('tax-help').textContent=fop?'Податки та ЄСВ додавайте у витратах за датою сплати. Оборот не змінює баланс.':gross?'Якщо в касі ще не враховано податок, віднімемо його один раз.':'Якщо податок уже утримано або його немає, нічого вводити не потрібно.';
+    const more=el('tax-more');more.hidden=gross;more.textContent=extra?'Прибрати '+(fop?'оборот':'суму утримання'):fop?'+ Вказати оборот за бажанням':'+ Вказати утриману суму для звіту';
+    el('tax-method').hidden=fop;el('tax-method').textContent=estimate?'Ввести точну суму':'Розрахувати 10% зі звіту';
+    const base=visible&&baseField?cents('tax-base'):null,actual=visible&&!baseField?cents('tax-actual'):null;
+    const amount=actual??(base===null?null:Math.floor(base/10)+(base%10>=5?1:0));
+    const note=el('tax-note'),title=el('tax-title');
+    title.textContent=fop?'ФОП':gross?'Відняти':extra?'Вже утримано':'Не віднімати';
+    note.textContent='';note.dataset.error='false';
+    const error=msg=>{note.dataset.error='true';note.textContent=msg;return false};
+    if(!validDate&&(mode!=='off'||extra))return error('Для дати до 2027 року приберіть податкові дані.');
+    if(!visible)return fop?{mode,base:null}:null;
+    if(!Number.isSafeInteger(amount)){
+      if(!gross&&base===null&&actual===null)return fop?{mode,base:null}:null;
+      return error('Введіть невід’ємну суму до копійок.');
+    }
+    if(fop)return {mode,base};
+    const fmt=n=>(n/100).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₴';
+    title.textContent=(gross?'−':'Утримано ')+fmt(amount);
+    note.textContent=(estimate?fmt(base)+' × 10% = '+fmt(amount)+'. ':'')+(gross?'Віднімемо від каси.':'Лише для звіту. Баланс не зміниться.');
+    if(untouched&&priorTax?.actual===actual&&priorTax?.base!=null&&actual!=null&&priorTax.cents===amount)return priorTax;
+    return {mode:gross?'gross':'net',cents:amount,base,actual};
+  }
+  function resetTax(t){
+    priorTax=t;untouched=true;
+    el('tax-mode').value=['gross','fop'].includes(t?.mode)?t.mode:'off';
+    estimate=t?.base!=null&&t.actual==null;
+    extra=t?.mode!=='gross'&&(t?.base!=null||t?.actual!=null||t?.cents>0);
+    el('tax-base').value=t?.base==null?'':t.base/100;
+    el('tax-actual').value=t?.actual!=null?t.actual/100:!estimate&&t?.cents>0?t.cents/100:'';
+    el('tax-panel').open=false;el('m-date').onchange=taxUI;taxUI();
+  }
+  const names = { 'platform-tax':'Податок платформи', 'fop-single':'ФОП · єдиний податок','fop-esv':'ФОП · ЄСВ','fop-vz':'ФОП · військовий збір','fop-other':'ФОП · інші податки',
     rent:'Оренда авто', wash:'Мийка', repair:'Ремонт', maintenance:'ТО та запчастини',
     parking:'Паркування', insurance:'Страхування', 'taxi-topup':'Поповнення рахунку таксі',
     commission:'Комісія, списана окремо', groceries:'Продукти', lunch:'Обід', coffee:'Кава',
@@ -10,11 +79,11 @@
   const services = {courier:'Кур’єр', taxi:'Таксі', shared:'Спільні', personal:'Особисті витрати', unassigned:'Не розподілено'};
   const personalCategories = ['groceries','lunch','coffee'];
   const categorySets = {
-    taxi:['rent','wash','repair','maintenance','parking','insurance','taxi-topup','commission','other'],
-    courier:['rent','wash','repair','maintenance','parking','insurance','commission','other'],
+    taxi:['rent','wash','repair','maintenance','parking','insurance','taxi-topup','commission',...taxes,'other'],
+    courier:['rent','wash','repair','maintenance','parking','insurance','commission',...taxes,'other'],
     personal:['groceries','lunch','coffee','housing','utilities','internet','mobile','health','transport','clothing','subscriptions','household','leisure','other'],
-    shared:['rent','wash','repair','maintenance','parking','insurance','housing','utilities','other'],
-    unassigned:Object.keys(names)
+    shared:['rent','wash','repair','maintenance','parking','insurance','housing','utilities',...taxes,'other'],
+    unassigned:Object.keys(names).filter(k=>k!=='platform-tax')
   };
   let financeWeek = '';
   const money = n => (Number(n)||0).toLocaleString('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' ₴';
@@ -71,9 +140,10 @@
   function reimbursed(e) { return e.courierFuelReimbursed !== false; }
   function shiftNet(e) {
     const cost = shiftFuel(e);
-    return shiftIncome(e) - cost + (e.type === 'courier' && reimbursed(e) ? cost : 0);
+    return shiftIncome(e) - due(e) - cost + (e.type === 'courier' && reimbursed(e) ? cost : 0);
   }
   function summary(entries) {
+    entries=entries.concat(taxItems(entries));
     const groups = Object.fromEntries(Object.keys(services).map(k=>[k,{income:0,fuel:0,refund:0,expenses:0,items:[],shifts:[]}]));
     let transfers = 0, paidFuel = 0, returnedFuel = 0, cashIncome = 0, cashExpenses = 0, otherIncome = 0;
     const cashItems = [];
@@ -162,7 +232,7 @@
       '. Особисті витрати враховано за період без прив’язки до зміни. Поповнення рахунку таксі є переказом.';
     document.getElementById('extra-expenses-total').innerText = '−' + money(s.expenses);
     document.getElementById('report-expense-details').innerHTML =
-      expenseDetails(entries.filter(e=>e.type==='expense' && expenseCategory(e)!=='taxi-topup'));
+      expenseDetails(entries.concat(taxItems(entries)).filter(e=>e.type==='expense' && expenseCategory(e)!=='taxi-topup'));
     const prior = previousPeriod(), priorEntries = state.entries.filter(prior.matches);
     const comparison = document.getElementById('period-comparison');
     if (!entries.length) comparison.textContent = 'За обраний період немає записів для порівняння.';
@@ -200,7 +270,7 @@
       row('Особисті витрати','−' + money(g.personal.expenses)) +
       row('Заробіток після всіх витрат',money(resultAfterExpenses(g)),'fin-total') +
       '<details class="fin-detail"><summary>Деталі особистих витрат</summary>' + expenseDetails(g.personal.items) + '</details>' +
-      '<details class="fin-detail"><summary>Рух коштів за заправками</summary>' +
+      '' + taxRows(entries) + '<details class="fin-detail"><summary>Рух коштів за заправками</summary>' +
       row('Зарплата, аванс та інші надходження',money(s.otherIncome)) +
       row('Отримана компенсація заправок',money(s.returnedFuel)) +
       row('Заправки та заряджання','−' + money(s.paidFuel)) +
@@ -269,11 +339,11 @@
     };
     document.getElementById('e-category').addEventListener('change', financeCategoryChange);
     document.getElementById('e-service').addEventListener('change', () => {
-      fillCategories(document.getElementById('e-service').value,document.getElementById('e-category').value);
+      fillCategories(document.getElementById('e-service').value,'');
       updateExpenseLabel();
       financeCategoryChange();
     });
-    fillCategories('taxi','other');
+    fillCategories('taxi','');
     document.getElementById('r-service').addEventListener('change', financeRefreshRefuel);
     document.getElementById('m-courier-refund').addEventListener('change', financeRefundHelp);
     document.getElementById('r-courier-refund').addEventListener('change', financeRefundHelp);
@@ -316,8 +386,10 @@
     const select = document.getElementById('e-category');
     const options = (categorySets[service] || categorySets.unassigned).slice();
     if (preserveUnknown && selected && !options.includes(selected)) options.push(selected);
-    select.replaceChildren(...options.map(key=>new Option(names[key] || key,key)));
-    select.value = options.includes(selected) ? selected : 'other';
+    const hint=new Option('Обрати','');hint.disabled=true;
+    options.splice(options.indexOf('other'),1);options.push('other');
+    select.replaceChildren(hint,...options.map(key=>new Option(names[key] || key,key)));
+    select.value = options.includes(selected) ? selected : '';window.syncExpenseCategoryPicker?.();
   }
   function financeCategoryChange() {
     const category = document.getElementById('e-category').value, service = document.getElementById('e-service');
@@ -345,7 +417,7 @@
     if (mode === 'refuel') document.getElementById('r-grade').value = '';
     financeRefundHelp();
     document.getElementById('e-service').value = mode === 'expense' ? 'taxi' : 'unassigned';
-    if (mode === 'expense') fillCategories('taxi','other');
+    if (mode === 'expense') fillCategories('taxi','');
     financeCategoryChange();
     financeRefreshRefuel();
   }
@@ -379,11 +451,12 @@
   function openPersonal() {
     openModal('expense');
     document.getElementById('e-service').value = 'personal';
-    fillCategories('personal','groceries');
+    fillCategories('personal','');
     updateExpenseLabel();
   }
-  window.Finance = {init:initFinance, render:renderFinance, summary, inPeriod, periodControls:financePeriodControls,
+  window.Finance = {setTax,taxUI,resetTax,due,taxOf,taxRows,init:initFinance, render:renderFinance, summary, inPeriod, periodControls:financePeriodControls,
     currentWeek:()=>{ financeWeek=weekStart(todayStr()); document.getElementById('report-week').value=financeWeek; },
     selectWeek:selectFinanceWeek, openModal:financeOpenModal, editEntry:financeEditEntry, saveEntry:financeSaveEntry,
     refreshRefuel:financeRefreshRefuel, openPersonal, categoryName, expenseCategory, expenseService, expenseDetails, resultAfterExpenses, shiftNet, reimbursed };
 })();
+
