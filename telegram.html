@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-su5yzwHS8fTXckIwlSYaEKwi7PIVAymHCncuZIJTGOQ=' 'sha256-O3rMAakIJR0z9v+rJcnbwaDbyH9p5BbTs+53PnyoLyY=' 'sha256-H20iQUi/TJ8DYmv3ORrhT9JUAAwKAuc5Oa3eI7RJfKE=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-ZndExoaegxo/95Qm/JTedgvruPiAdyATQX9Qxbf2OdY=' 'sha256-6Xt/CMP8EUK+gSUdiA4zbPsgSZorefnfkF//UmAIwR4=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-su5yzwHS8fTXckIwlSYaEKwi7PIVAymHCncuZIJTGOQ=' 'sha256-O3rMAakIJR0z9v+rJcnbwaDbyH9p5BbTs+53PnyoLyY=' 'sha256-H20iQUi/TJ8DYmv3ORrhT9JUAAwKAuc5Oa3eI7RJfKE=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-ZndExoaegxo/95Qm/JTedgvruPiAdyATQX9Qxbf2OdY=' 'sha256-amoX/kTIDwXyrnOdMQ/y0e5MzelxaqnnsPop6ez2Twg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2932,7 +2932,60 @@
     clearTimeout(timer);
     if(meta.token && !unresolved) timer=setTimeout(sync,delay);
   }
+  let pairing=null, requesting=false, expiryTimer;
+  function pairActions(){
+    const token=meta.token;
+    if(pairing && (pairing.token!==token || pairing.until<=Date.now())) pairing=null;
+    const create=button(requesting?'Створюємо код…':pairing?'Створити новий код':'Підключити вебверсію',async()=>{
+      if(requesting || token!==meta.token) return;
+      requesting=true; pairing=null; clearTimeout(expiryTimer); render();
+      const until=Date.now()+600000;
+      try {
+        const r=await api('/pair/create',{},token);
+        if(token!==meta.token) return;
+        if(!/^[a-f0-9]{32}$/.test(r.code)) throw Error('code');
+        const item=pairing={token,until,code:r.code};
+        expiryTimer=setTimeout(()=>{
+          if(pairing!==item)return;
+          pairing=null;render();
+          if(meta.token===token)show('Час дії коду минув. Для нового підключення створіть інший код.');
+        },Math.max(0,until-Date.now()));
+      } catch {if(meta.token===token)show('Не вдалося створити код. Перевірте інтернет.');}
+      finally {requesting=false;render();}
+    });
+    create.disabled=requesting;
+    if(!pairing)return;
+    const item=pairing, field=document.createElement('textarea'), hint=document.createElement('p');
+    field.readOnly=true;field.rows=2;field.spellcheck=false;field.value=item.code;
+    field.setAttribute('aria-label','Одноразовий код підключення');
+    field.style.cssText='display:block;box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--border);background:var(--bg);color:inherit;border-radius:10px;font:16px/1.4 monospace;word-break:break-all;resize:none;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default';
+    hint.setAttribute('role','status');hint.setAttribute('aria-live','polite');
+    hint.textContent=item.message||'Код діє 10 хвилин. Вставте його у вебверсії в розділі «Налаштування» → «Синхронізація». Не передавайте іншим.';
+    const select=()=>{try{field.focus();field.select();field.setSelectionRange(0,field.value.length);}catch{}};
+    field.onclick=select;
+    actions.append(field);
+    const copy=button('Скопіювати код',async()=>{
+      if(pairing!==item || token!==meta.token || Date.now()>=item.until){render();return;}
+      copy.disabled=true;copy.textContent='Копіюємо…';
+      let ok=false;
+      try{
+        const clipboard=navigator.clipboard;
+        if(typeof clipboard?.writeText==='function'){await clipboard.writeText(item.code);ok=true;}
+      }catch{}
+      if(pairing!==item || token!==meta.token)return;
+      if(!ok){
+        select();
+        try{ok=field.selectionStart===0 && field.selectionEnd===item.code.length && document.execCommand('copy')===true;}catch{}
+      }
+      copy.disabled=false;
+      copy.textContent=ok?'Скопійовано ✓':'Спробувати ще раз';
+      if(ok)field.blur();
+      item.message=hint.textContent=ok?'Код скопійовано. Вставте його у вебверсії в «Налаштування» → «Синхронізація».':'Автоматично скопіювати не вдалося. Затисніть код, виберіть «Вибрати все», потім «Скопіювати».';
+    });
+    actions.append(hint);
+  }
   function render() {
+    if(pairing && pairing.token!==meta.token){pairing=null;clearTimeout(expiryTimer);}
     actions.replaceChildren();
     panel.querySelector('p').hidden=!!meta.token;
     if(!meta.token) {
@@ -3019,15 +3072,7 @@
       });
       return;
     }
-    if(inTg) button('Підключити вебверсію',async()=>{
-      try {
-        const r=await api('/pair/create');
-        const p=document.createElement('p');p.textContent='Одноразовий код на 10 хвилин. Введіть його в налаштуваннях вебверсії. Не передавайте іншим.';
-        const code=document.createElement('input');code.readOnly=true;code.value=r.code;code.style.width='100%';
-        actions.append(p,code);
-        button('Скопіювати код',async()=>{try{await navigator.clipboard.writeText(r.code);}catch{code.select();}});
-      } catch {show('Не вдалося створити код. Перевірте інтернет.');}
-    });
+    if(inTg) pairActions();
     button('Перевірити зараз',()=>sync());
     if(!inTg) {
       button('Змінити Telegram-акаунт',changeAccount);
