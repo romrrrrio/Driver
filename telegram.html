@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-1Q2UQKVJ1NaXit/rPs1Op8tH2OXoDs6+hpJ/FAvHimo=' 'sha256-JNflOJadIYpwLFPtP7Dzyxixxc1vuyQ2/m1kfFa5dBI=' 'sha256-PIhALRTxFA+KwqCo751hsDLsKOkGqifEQfFEAzKPRfc=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-LnSqqX0QfY2r4LrCGC7MQbHgfl7c5Jz4YlUgby4nE2c=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-1Q2UQKVJ1NaXit/rPs1Op8tH2OXoDs6+hpJ/FAvHimo=' 'sha256-JNflOJadIYpwLFPtP7Dzyxixxc1vuyQ2/m1kfFa5dBI=' 'sha256-PIhALRTxFA+KwqCo751hsDLsKOkGqifEQfFEAzKPRfc=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3111,17 +3111,45 @@ const mirrored=new Set();
   const persist=()=>localStorage.setItem(key,JSON.stringify(meta));
   const snapshot=()=>JSON.parse(JSON.stringify(state));
   const prelink=key+'_prelink', switchBackup=key+'_switch_backup';
-  function downloadCopy(value,name) {
-    const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download=name;a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  async function downloadCopy(value,name) {
+    const json=JSON.stringify(value,null,2);
+    const retry=name.includes('before-account-change')?'Копія до зміни акаунта залишається на цьому пристрої. Повторіть спробу пізніше.':'У розділі «Резервна копія даних» натисніть «Створити копію». Вибір залишку можна зробити пізніше.';
+    const ios=tg?.platform==='ios'||/iPhone|iPad|iPod/.test(navigator.userAgent||'')||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(navigator.share && typeof File==='function'){
+      try{
+        const files=[new File([json],name,{type:'application/json'})];
+        if(navigator.canShare?navigator.canShare({files}):ios){
+          await navigator.share({files});
+          show('Перевірте, чи є файл '+name+' у вибраній папці. Збереження копії не змінює залишки.');
+          return;
+        }
+      }catch(err){
+        if(err?.name==='AbortError'){
+          show('Меню закрито. Якщо не вибрали «Зберегти у Файли», повторіть спробу.');
+          return;
+        }
+        if(ios){
+          show('Не вдалося відкрити меню «Поділитися». '+retry,true);
+          return;
+        }
+      }
+    }
+    if(ios){
+      show('Меню передачі файлів недоступне. '+retry,true);
+      return;
+    }
+    const url=URL.createObjectURL(new Blob([json],{type:'application/octet-stream'}));
+    try{
+      const a=document.createElement('a');a.href=url;a.download=name;a.click();
+      show('Перевірте файл '+name+' у завантаженнях пристрою.');
+    }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
   }
   async function recoveryCopy() {
     try {
       const saved=await stored('get',null,switchBackup);
       if(!saved) {show('Копії після зміни акаунта ще немає.',true);return;}
-      downloadCopy(saved.state,'marshrut-kontrol-before-account-change.json');
-      show('Завантаження копії запущено. Перевірте файли на пристрої.');
+      await downloadCopy(saved.state,'marshrut-kontrol-before-account-change.json');
     } catch {show('Не вдалося відкрити локальну копію.',true);}
   }
   async function changeAccount() {
@@ -3359,12 +3387,11 @@ const mirrored=new Set();
       const p=document.createElement('p');
       p.textContent='Є суперечливі зміни. Інші записи буде об’єднано автоматично. Оберіть версію для суперечливих записів і налаштувань.';
       actions.append(p);
-      button('Зберегти копію цього пристрою',()=>{
-        const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));
-        const a=document.createElement('a');a.href=url;a.download='marshrut-kontrol-backup.json';a.click();
-        show('Завантаження копії запущено. Перевірте файли на пристрої.');
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
-      });
+      button('Зберегти копію цього пристрою',()=>downloadCopy(snapshot(),'marshrut-kontrol-'+todayStr()+'.json'));
+      const help=document.createElement('small');
+      help.textContent='На iPhone виберіть «Зберегти у Файли». Копія містить записи цього пристрою до узгодження.';
+      help.style.cssText='display:block;line-height:1.45;color:var(--muted)';
+      actions.append(help);
       const choose=async selection=>{
         const choice=unresolved; if(!choice || busy) return;
         unresolved=null;render();await sync({selection,local:choice.local,revision:choice.revision});
@@ -3400,6 +3427,8 @@ const mirrored=new Set();
           const o=document.createElement('option');o.value=value;o.textContent=title;select.append(o);
         }
         select.onchange=()=>{selections[c.key]=select.value;};
+        label.style.cssText='display:block;line-height:1.5;overflow-wrap:anywhere';
+        select.style.cssText='display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:8px;min-height:48px;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:16px;background:var(--bg);color:var(--text);color-scheme:dark';
         label.append(select);row.append(label);details.append(row);
       }
       actions.append(details);
