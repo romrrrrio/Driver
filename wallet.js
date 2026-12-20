@@ -1,6 +1,6 @@
 (() => {
   const incomeNames = {salary:'Зарплата',advance:'Аванс',other:'Інше надходження'};
-  let mode = '', editingId = null, fixedDirection = 'withdraw';
+  let editSnapshot, mode = '', editingId = null, fixedDirection = 'withdraw';
   const n = v => Number(v)||0;
   const fmt = v => n(v).toLocaleString('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1})+' ₴';
   const esc = v => escapeHtml(String(v ?? ''));
@@ -17,10 +17,10 @@
   function monthLabel(month) {
     return new Intl.DateTimeFormat('uk-UA',{month:'long',year:'numeric'}).format(new Date(month+'-01T12:00:00'));
   }
-  function balanceAt(date,skipId=null) {
-    const opening = state.settings.walletOpening || null;
+  function balanceAt(date,skipId=null,source=state) {
+    const opening = source.settings.walletOpening || null;
     if (opening && date < opening.from) return {free:0,savings:0,available:false};
-    const entries = state.entries.filter(e=>e.id !== skipId && e.date && e.date <= date && (!opening || e.date >= opening.from));
+    const entries = source.entries.filter(e=>e.id !== skipId && e.date && e.date <= date && (!opening || e.date >= opening.from));
     const flows = Finance.summary(entries);
     let free = opening ? n(opening.free) : 0, savings = opening ? n(opening.savings) : 0;
     free += flows.cashIncome - flows.cashExpenses;
@@ -152,7 +152,7 @@
     switchTab('report');
   }
   function open(kind, entry=null) {
-    mode=kind; editingId=entry ? entry.id : null;
+    mode=kind; editingId=entry ? entry.id : null; editSnapshot=JSON.stringify(kind==='opening'?state.settings.walletOpening:entry);
     fixedDirection=entry?.direction || 'withdraw';
     const opening=state.settings.walletOpening, closing=kind==='close-month';
     document.getElementById('wallet-title').textContent =
@@ -200,6 +200,7 @@
   function close() { document.getElementById('wallet-modal').classList.remove('open'); mode=''; editingId=null; }
   function save(event) {
     event.preventDefault();
+    if ((editingId!=null && JSON.stringify(state.entries.find(e=>e.id===editingId))!==editSnapshot) || (mode==='opening' && JSON.stringify(state.settings.walletOpening)!==editSnapshot)) return alert('Поки ви редагували, дані змінилися на іншому пристрої. Закрийте форму та перевірте актуальний запис в історії.');
     const before=JSON.stringify(state);
     let date=document.getElementById('wallet-date').value;
     if (mode==='close-month') {
@@ -264,6 +265,6 @@
       '<div class="entry-controls"><b>'+esc(amount)+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+index+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3Q18 2 19 3L21 5Q22 6 21 7L8 20 3 21ZM15 5 19 9"/></svg></button>'+
       '<button class="del-btn" aria-label="Видалити" onclick="deleteEntryAt('+index+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6H21M9 6V3H15V6M5 6 6 19Q6 21 8 21H16Q18 21 18 19L19 6M10 10V17M14 10V17"/></svg></button></div></div>';
   }
-  window.Wallet={init,render,open,close,edit,canDelete,historyItem,incomeName,showReport,showAnalytics,selectPeriod,selectDate};
+  window.Wallet={balanceAt,init,render,open,close,edit,canDelete,historyItem,incomeName,showReport,showAnalytics,selectPeriod,selectDate};
 })();
 
