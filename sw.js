@@ -1,6 +1,6 @@
-const CACHE='marshrut-kontrol-shell-v44-guide';
+const CACHE='marshrut-kontrol-shell-v45-auto';
 const ROOT=self.registration.scope;
-const files=['index-v44.html','index-v43.html','','index.html','finance.js','wallet.js',
+const files=['index-v45.html','index-v44.html','index-v43.html','','index.html','finance.js','wallet.js',
   'guide.html','manifest.webmanifest','icon.svg','apple-touch-icon.png','icon-192.png',
   'icon-512.png','mk-icon-180.png','mk-icon-192.png','mk-icon-512.png'];
 const urls=files.map(f=>new URL(f,ROOT).href);
