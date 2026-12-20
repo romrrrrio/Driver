@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-FedM5F1zexqtz84QoSpCVEw8H2xTnytXYGh/EfibQxE=' 'sha256-VJO7N4hzuxiqT+7uAqDL8t/UAH8hUkl5Xyhbu4r5A3E=' 'sha256-um7EyIqNjt8VISyT31yauZBTBKgXCn+ShC74EKmqXoA=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-jMvxQbepHQMeX/RiC+TfGu0lWet5DXOgL2afXxcSKDQ=' 'sha256-cJfUkV7g+qshosypy8lVJFQOg3m2XLduXkBgiSRY6rg=' 'sha256-M8nB2tX0fgwiGOFZ2EbITkq7oqU69sl2Em03j6Wl5Ts=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-FedM5F1zexqtz84QoSpCVEw8H2xTnytXYGh/EfibQxE=' 'sha256-VJO7N4hzuxiqT+7uAqDL8t/UAH8hUkl5Xyhbu4r5A3E=' 'sha256-Uf7A/0TQswA1odrOBEhTDi8P9RqF8J/LXFlmiLb2A+U=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-LnSqqX0QfY2r4LrCGC7MQbHgfl7c5Jz4YlUgby4nE2c=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1556,7 +1556,7 @@ body .fin-muted,body .wallet-balances small,.guide-note { font-size:.875rem; }
     const oldType = getEnergyType(service), rates = getEnergyRates(service, oldType);
     rates.consumption = Math.max(0, Number(document.getElementById(`set-cons-${service}`).value) || 0);
     rates.price = Math.max(0, Number(document.getElementById(`set-fuel-${service}`).value) || 0);
-    if (document.getElementById(`set-stock-${service}`).value !== '' && Number(document.getElementById(`set-stock-${service}`).value) >= 0 && Number(document.getElementById(`set-stock-${service}`).value) !== Number(Number(rates.stock || 0).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}))) rates.stock = Math.max(0, Number(document.getElementById(`set-stock-${service}`).value) || 0);
+    if (document.getElementById(`set-stock-${service}`).value !== '' && Number(document.getElementById(`set-stock-${service}`).value) >= 0 && Number(document.getElementById(`set-stock-${service}`).value) !== Number(Number(rates.stock || 0).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}))) { rates.stock = Math.max(0, Number(document.getElementById(`set-stock-${service}`).value) || 0); rates.stockCheck=Date.now()+'-'+Math.random().toString(36).slice(2); }
     state.settings[service === 'courier' ? 'energyTypeCourier' : 'energyTypeTaxi'] = document.getElementById(`set-energy-${service}`).value;
     syncLegacyEnergySettings(service);
     saveState();
@@ -2251,7 +2251,7 @@ body .fin-muted,body .wallet-balances small,.guide-note { font-size:.875rem; }
       const rates = getEnergyRates(service);
       rates.consumption = Math.max(0, Number(document.getElementById(`set-cons-${service}`).value) || 0);
       rates.price = Math.max(0, Number(document.getElementById(`set-fuel-${service}`).value) || 0);
-      if (document.getElementById(`set-stock-${service}`).value !== '' && Number(document.getElementById(`set-stock-${service}`).value) >= 0 && Number(document.getElementById(`set-stock-${service}`).value) !== Number(Number(rates.stock || 0).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}))) rates.stock = Math.max(0, Number(document.getElementById(`set-stock-${service}`).value) || 0);
+      if (document.getElementById(`set-stock-${service}`).value !== '' && Number(document.getElementById(`set-stock-${service}`).value) >= 0 && Number(document.getElementById(`set-stock-${service}`).value) !== Number(Number(rates.stock || 0).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}))) { rates.stock = Math.max(0, Number(document.getElementById(`set-stock-${service}`).value) || 0); rates.stockCheck=Date.now()+'-'+Math.random().toString(36).slice(2); }
       syncLegacyEnergySettings(service);
     });
     state.settings.pointRate = Number(document.getElementById('set-point-rate').value) || 0;
@@ -2665,7 +2665,8 @@ const mirrored=new Set();
         for(const field of new Set(rows.flatMap(m=>Object.keys(m||{})))){
           const key='setting:'+name+'.'+k+'.'+field;
           const [a,x,y]=rows.map(m=>get(m,field));
-          if(field!=='stock'||!base){
+          if(field==='stockCheck')continue;
+          if(field!=='stock'){
             const v=pick(key,a,x,y,!base);
             if(v!==missing) rates[k][field]=v;
             continue;
@@ -2679,25 +2680,68 @@ const mirrored=new Set();
             const q=Number(e.energyAmount??(fill?e.liters:e.fuelLiters))||0;
             return fill?q:-(Number.isFinite(e.stockUsed)&&e.stockUsed>=0&&e.stockUsed<=q?e.stockUsed:q);
           };
-          const delta=map=>{
+          const delta=(map,origin=b)=>{
             let amount=0,changed=false;
-            for(const id of new Set([...b.keys(),...map.keys()])){
-              const d=movement(map.get(id))-movement(b.get(id));
+            for(const id of new Set([...origin.keys(),...map.keys()])){
+              const d=movement(map.get(id))-movement(origin.get(id));
               if(d){changed=true;amount+=d;}
             }
             return {amount,changed};
           };
-          const u=delta(l),v=delta(r),w=delta(mergedIndex);
           const near=(p,q)=>Math.abs(p-q)<1e-8;
-          if(!u.changed && near(a,x)) rates[k].stock=y;
-          else if(!v.changed && near(a,y)) rates[k].stock=x;
-          else if(near(a+u.amount,x)&&near(a+v.amount,y)&&a+w.amount>=-1e-8)
-            rates[k].stock=Math.max(0,a+w.amount);
-          else if(!u.changed&&!v.changed&&near(x,y)) rates[k].stock=x;
-          else {
-            if(!['local','remote'].includes(choices[key])) conflicts.push({key,local:x,remote:y});
-            rates[k].stock=choices[key]==='remote'?y:x;
+          const [original,left,right]=rows.map(row=>row?.stockCheck);
+          const put=(stock,check)=>{
+            rates[k].stock=stock;
+            if(check!=null)rates[k].stockCheck=check;
+          };
+          // A total delta cannot reconstruct intermediate clipping at zero.
+          const safeEstimate=(origin,stock)=>{
+            const additions=[];
+            for(const [id,e] of origin)if(movement(e)!==movement(mergedIndex.get(id)))return false;
+            for(const [id,e] of mergedIndex)if(!origin.has(id)&&movement(e))additions.push(e);
+            if(additions.some(e=>!e.date))return additions.reduce((n,e)=>n+Math.min(0,movement(e)),stock)>=-1e-8;
+            additions.sort((a,b)=>String(a.date).localeCompare(String(b.date))||movement(a)-movement(b));
+            for(const e of additions)if((stock+=movement(e)) < -1e-8)return false;
+            return true;
+          };
+          const resolve=(suggested=null)=>{
+            const valid=Number.isFinite(suggested)&&suggested>=0&&!near(suggested,x)&&!near(suggested,y);
+            const choice=choices[key];
+            if(choice==='local'||choice==='remote'||(valid&&choice==='calculated')){
+              put(choice==='local'?x:choice==='remote'?y:suggested,Date.now()+'-'+Math.random().toString(36).slice(2));
+            }else{
+              conflicts.push({key,local:x,remote:y,stock:true,calculated:valid?suggested:null});
+              put(x,left);
+            }
+          };
+          const extraL=delta(mergedIndex,l),extraR=delta(mergedIndex,r);
+          if(!base){
+            // Pairing without a shared checkpoint. Never infer a manual adjustment.
+            if(near(x,y)&&!extraL.changed&&!extraR.changed)put(x,left??right);
+            else {
+              const guess=!left&&!right&&near(x,y)&&extraL.changed!==extraR.changed&&safeEstimate(extraL.changed?l:r,x)
+                ? Math.max(0,x+(extraL.changed?extraL.amount:extraR.amount)) : null;
+              resolve(guess);
+            }
+            continue;
           }
+          const u=delta(l),v=delta(r),w=delta(mergedIndex);
+          const manualL=left!==original,manualR=right!==original;
+          const unchangedL=!manualL&&!u.changed&&near(a,x);
+          const unchangedR=!manualR&&!v.changed&&near(a,y);
+          const expected=Math.max(0,a+w.amount);
+          const okL=near(Math.max(0,a+u.amount),x),okR=near(Math.max(0,a+v.amount),y);
+          if(unchangedL&&!extraR.changed){
+            if(v.changed&&!manualR&&!okR)resolve(safeEstimate(b,a)?expected:null);
+            else put(y,right);
+          }else if(unchangedR&&!extraL.changed){
+            if(u.changed&&!manualL&&!okL)resolve(safeEstimate(b,a)?expected:null);
+            else put(x,left);
+          }else if(!extraL.changed&&!extraR.changed&&near(x,y)&&(manualL||manualR||!w.changed||near(x,expected))){
+            put(x,manualL?left:right);
+          }else if(!manualL&&!manualR&&near(a+u.amount,x)&&near(a+v.amount,y)&&a+w.amount>=-1e-8){
+            put(expected,original);
+          }else resolve(manualL||manualR||!okL||!okR||!safeEstimate(b,a)?null:expected);
         }
       }
     }
@@ -2807,8 +2851,8 @@ const mirrored=new Set();
         if(!confirm(labels[k]+' · '+fmt(k,now[k])+' → '+fmt(k,v)+'? Записи залишаться без змін.'))return;
         const [name,kind]=k.split('.'),rates=state.settings['energyRates'+name][kind];
         if(rates.stock!==now[k])return draw();
-        rates.stock=v;syncLegacyEnergySettings(name.toLowerCase());
-        if(!window.saveState()){rates.stock=now[k];syncLegacyEnergySettings(name.toLowerCase());}
+        const previousCheck=rates.stockCheck;rates.stockCheck=Date.now()+'-'+Math.random().toString(36).slice(2);rates.stock=v;syncLegacyEnergySettings(name.toLowerCase());
+        if(!window.saveState()){rates.stockCheck=previousCheck;rates.stock=now[k];syncLegacyEnergySettings(name.toLowerCase());}
       };
     }
     el(current,'p','Для коштів виправте помилковий запис в історії. Якщо неправильна стартова сума, змініть баланс на початок дня. Операції за цей день додадуться окремо.');
@@ -3025,7 +3069,8 @@ const mirrored=new Set();
     const previous=state;
     applying=true;
     try {
-      state={...s,settings:normalizeSettings(s.settings)};
+      const incoming=JSON.parse(JSON.stringify(s));
+      state={...incoming,settings:normalizeSettings(incoming.settings)};
       if (!window.saveState()) throw Error('local_save');
     } catch(e) {state=previous;throw e;}
     finally {applying=false;}
@@ -3157,10 +3202,15 @@ const mirrored=new Set();
         const choice=unresolved; if(!choice || busy) return;
         unresolved=null;render();await sync({selection,local:choice.local,revision:choice.revision});
       };
+      const stockConflict=unresolved.conflicts.some(c=>c.stock);
+      if(stockConflict){
+        p.textContent='Залишок і записи не збігаються або немає спільної копії. Звірте фактичну кількість. Розрахунок є підказкою і може не враховувати ручні зміни. До вибору синхронізацію призупинено.';
+      }else{
       button('Залишити локальні зміни',()=>choose('local'));
       button('Залишити хмарні зміни',()=>choose('remote'));
+      }
       const details=document.createElement('details'), summary=document.createElement('summary');
-      summary.textContent='Переглянути й обрати окремо';details.append(summary);
+      details.open=stockConflict;summary.textContent=stockConflict?'Звірити залишки':'Переглянути й обрати окремо';details.append(summary);
       const selections={};
       const describe=v=>{
         if(v===null) return 'видалено';
@@ -3173,9 +3223,13 @@ const mirrored=new Set();
         const row=document.createElement('p'), label=document.createElement('label'), select=document.createElement('select');
         const match=/^setting:energyRates(Courier|Taxi)\.(petrol|diesel|gas|electric)\.(stock|consumption|price)$/.exec(c.key);
         const title=match?(match[1]==='Courier'?'Кур’єр':'Таксі')+' · '+({petrol:'бензин',gas:'газ',diesel:'дизель',electric:'електрика'})[match[2]]+' · '+({stock:'залишок, '+(match[2]==='electric'?'кВт·год':'л'),consumption:'витрата',price:'ціна'})[match[3]]:c.key==='setting:walletOpening'?'Початковий баланс':(c.key.startsWith('entry:')?'Запис':'Налаштування')+' '+(i+1);
-        label.textContent=title+
+        const qty=v=>Number(v).toLocaleString('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1});
+        label.textContent=c.stock?title:title+
           ' · тут: '+describe(c.local)+' · у хмарі: '+describe(c.remote);
-        for(const [value,title] of [['','Оберіть версію'],['local','Цей пристрій'],['remote','Хмара']]) {
+        const options=c.stock?[['','Оберіть залишок'],['local','Цей пристрій · '+qty(c.local)],['remote','Хмара · '+qty(c.remote)]]:[['','Оберіть версію'],['local','Цей пристрій'],['remote','Хмара']];
+        if(c.stock&&c.local===c.remote)options.splice(1,2,['local','Підтвердити · '+qty(c.local)]);
+        if(c.calculated!=null)options.push(['calculated','За записами · '+qty(c.calculated)]);
+        for(const [value,title] of options) {
           const o=document.createElement('option');o.value=value;o.textContent=title;select.append(o);
         }
         select.onchange=()=>{selections[c.key]=select.value;};
@@ -3277,7 +3331,7 @@ const mirrored=new Set();
         }
         if(!active()) return;
         const latest=snapshot();
-        const rebase=merge.merge(local,latest,target);
+        const rebase=merge.equal(local,latest)?{state:target,conflicts:[]}:merge.merge(local,latest,target);
         if(rebase.conflicts.length) {
           await remember(revision,local,token);
           resolution=null;continue;
