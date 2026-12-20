@@ -1,6 +1,6 @@
-const CACHE='marshrut-kontrol-shell-v42-shifts';
+const CACHE='marshrut-kontrol-shell-v43-approval';
 const ROOT=self.registration.scope;
-const files=['','index.html','finance.js','wallet.js',
+const files=['index-v43.html','','index.html','finance.js','wallet.js',
   'guide.html','manifest.webmanifest','icon.svg','apple-touch-icon.png','icon-192.png',
   'icon-512.png','mk-icon-180.png','mk-icon-192.png','mk-icon-512.png'];
 const urls=files.map(f=>new URL(f,ROOT).href);
@@ -16,6 +16,9 @@ self.addEventListener('fetch',e=>{
   const req=e.request, u=new URL(req.url);
   if(req.method!=='GET' || u.origin!==self.location.origin || !u.href.startsWith(ROOT)) return;
   const clean=new URL(u);clean.search='';clean.hash='';
+  if(req.mode==='navigate' && /^index-v[0-9]+\.html$/.test(clean.href.slice(ROOT.length))){
+    e.respondWith((async()=>await (await caches.open('mk-approved-v1')).match(clean.href)||await (await caches.open(CACHE)).match(clean.href)||fetch(req))());return;
+  }
   if(req.mode==='navigate') {
     e.respondWith((async()=>{
       const cache=await caches.open(CACHE), controller=new AbortController();
