@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-98RoJjg2tyBQT2tgRe0g/l7bAmATvcyF9JDr7behiKk=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; img-src https://*.google-analytics.com https://www.googletagmanager.com">
+<title>Статистика відвідувань МаршрутКонтролю</title>
+<script>(()=>{'use strict';
+if(window.parent===window)return;
+const q=new URLSearchParams(location.hash.slice(1));
+const pages={home:['','МаршрутКонтроль'],drivers:['drivers.html','Чистий заробіток у таксі та доставці'],guide:['guide.html','Гайд МаршрутКонтроль']};
+const key=q.get('page');
+if(!Object.hasOwn(pages,key))return;
+const [path,title]=pages[key];
+let ref='';
+try{const u=new URL(q.get('source'));if(/^https?:$/.test(u.protocol))ref=u.origin+'/';}catch{}
+const page='https://romrrrrio.github.io/Driver/'+path;
+window.dataLayer=[];
+function gtag(){window.dataLayer.push(arguments);}
+const params={page_location:page,page_title:title,page_referrer:ref};
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+gtag('js',new Date());
+gtag('config','G-2JZW627RH5',{...params,allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false});
+gtag('event','page_view',params);
+const tag=document.createElement('script');
+tag.async=true;
+tag.src='https://www.googletagmanager.com/gtag/js?id=G-2JZW627RH5';
+document.head.append(tag);
+})();</script></head><body></body></html>
