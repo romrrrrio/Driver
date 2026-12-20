@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-wcrVSkQOFHvYipJQH1J3eeq0cZQcxQpL+Ckza2IGuDo=' 'sha256-JNflOJadIYpwLFPtP7Dzyxixxc1vuyQ2/m1kfFa5dBI=' 'sha256-PIhALRTxFA+KwqCo751hsDLsKOkGqifEQfFEAzKPRfc=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-QM/CXdrPMHiMJU4/PueMSiOUcsXwUK3UFcxzT7qRTwg=' 'sha256-JNflOJadIYpwLFPtP7Dzyxixxc1vuyQ2/m1kfFa5dBI=' 'sha256-PIhALRTxFA+KwqCo751hsDLsKOkGqifEQfFEAzKPRfc=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -898,6 +898,29 @@ function renderCourierCheck(entries){
   const past=state.entries.filter(e=>isFill(e)&&e.date&&e.date<=cutoff);
   const latest=past.reduce((s,e)=>e.date>s?e.date:s,'');
   const recent=past.filter(e=>e.date===latest);
+function tankReport(){
+ const rates=state.settings?.energyRatesCourier||{};
+ const kinds=new Set([...shifts,...fills].map(getEntryEnergyType));
+ if(!kinds.size)kinds.add(state.settings?.energyTypeCourier||'petrol');
+ const moves=state.entries.filter(e=>(e.type==='courier'||isFill(e))&&e.date>first).sort((a,b)=>b.date.localeCompare(a.date));
+ const stocks=new Map([...kinds].map(k=>[k,Number(rates[k]?.stock)]));
+ const closing=new Map();
+ let pos=0;
+ for(const day=new Date(end);day>=cursor;day.setDate(day.getDate()-1)){
+  const key=dateKey(day);
+  while(pos<moves.length&&moves[pos].date>key){
+   const e=moves[pos++],k=getEntryEnergyType(e);
+   if(!stocks.has(k))continue;
+   const q=getEntryEnergyAmount(e);
+   const used=Number.isFinite(e.stockUsed)&&e.stockUsed>=0&&e.stockUsed<=q?e.stockUsed:q;
+   const v=stocks.get(k)+(isFill(e)?-q:used);
+   stocks.set(k,!e.fuelStockTracked||v< -1e-7?NaN:Math.max(0,v));
+  }
+  closing.set(key,[...stocks].map(([k,v])=>(kinds.size>1?ENERGY_TYPES[k].label+' ':'')+(Number.isFinite(v)&&key<=today?'≈'+number(v)+' '+ENERGY_TYPES[k].unit:'н/д')).join(' · '));
+ }
+ return closing;
+}
+  const closing=tankReport();
   const byDay=new Map();
   for(const e of [...shifts,...fills]){
     if(!byDay.has(e.date))byDay.set(e.date,{work:[],pumps:[]});
@@ -906,7 +929,7 @@ function renderCourierCheck(entries){
   const range=first===last?prettyDate(first):prettyDate(first)+' – '+prettyDate(last);
   const weekdays=['нд','пн','вт','ср','чт','пт','сб'];
   let rows='',days=0,missing=0;
-  const notes=['Кур’єр · '+range];
+  const notes=['Кур’єр · '+range,'Залишок на кінець дня розрахунковий. Ручні коригування можуть впливати на попередні дні.'];
   const describe=e=>[amount([e]),e.fuelGrade,e.station].filter(Boolean).join(' · ');
   const recentLabel=recent.length&&recent.every(e=>getEntryEnergyType(e)==='electric')?'Останнє заряджання':recent.some(e=>getEntryEnergyType(e)==='electric')?'Заправки й заряджання':'Остання заправка';
   const brief=latest?prettyDate(latest)+' · '+amount(recent):'До '+prettyDate(cutoff)+' записів немає';
@@ -922,23 +945,23 @@ function renderCourierCheck(entries){
     const suspect=work.some(e=>!(num(e.km)>0)||!(getEntryEnergyAmount(e)>0));
     const hint=suspect?'Перевірте пробіг і витрату':'';
     rows+='<tr><th scope="row">'+esc(title)+(work.length>1?'<small>Змін: '+work.length+'</small>':'')+'</th>'+
-      (gap?'<td colspan="2" class="cc-gap">Немає зміни</td>':'<td>'+esc(distance)+'</td><td>'+esc(used)+'</td>')+'</tr>';
-    notes.push(title+' · '+(gap?'Немає зміни':distance+' км · '+used)+(hint?' · '+hint:''));
-    if(hint)rows+='<tr><td colspan="3" class="cc-gap">'+hint+'</td></tr>';
+      (gap?'<td colspan="2" class="cc-gap">Немає зміни</td>':'<td>'+esc(distance)+'</td><td>'+esc(used)+'</td>')+'<td><b>'+esc(closing.get(d))+'</b></td></tr>';
+    notes.push(title+' · '+(gap?'Немає зміни':distance+' км · '+used)+' · Залишок: '+closing.get(d)+(hint?' · '+hint:''));
+    if(hint)rows+='<tr><td colspan="4" class="cc-gap">'+hint+'</td></tr>';
     for(const e of pumps){
       const line=(getEntryEnergyType(e)==='electric'?'Заряджено':'Заправлено')+' · '+describe(e);
-      rows+='<tr><td colspan="3" class="cc-fill">'+esc(line)+'</td></tr>';
+      rows+='<tr><td colspan="4" class="cc-fill">'+esc(line)+'</td></tr>';
       notes.push(line);
     }
   }
-  const table=rows?'<table><thead><tr><th scope="col">День</th><th scope="col">Км</th><th scope="col">Витрачено</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="fin-muted">За майбутні дати записів ще немає.</p>';
+  const table=rows?'<table><thead><tr><th scope="col">День</th><th scope="col">Км</th><th scope="col">Витрачено</th><th scope="col">Залишок</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="fin-muted">За майбутні дати записів ще немає.</p>';
   const checked=host.open;
   host.innerHTML='<summary>Звірка кур’єра по днях</summary><p><strong>'+esc(total)+'</strong></p>'+
     '<div class="fin-muted">'+esc(range)+' · Днів зі змінами: '+days+' · Без зміни: '+missing+'.</div>'+
     (latest?'<div class="cc-recent"><small>'+esc(recentLabel)+' · '+esc(prettyDate(latest))+'</small>'+
     recent.map(e=>'<div>'+esc(describe(e))+'</div>').join('')+'</div>':'<p>'+esc(brief)+'</p>')+
     '<p>Заправлено за період · <b>'+esc(amount(fills)||'немає записів')+'</b></p>'+
-    '<p class="fin-muted">Витрата за записами змін, включно з компенсованим пальним. Підсумки округлено після додавання. День без зміни може бути вихідним. Майбутні дні без записів приховано.</p>'+
+    '<p class="fin-muted">Витрата за записами змін, включно з компенсованим пальним. Залишок на кінець дня оцінено з поточного запасу кур’єра, заправок і змін. Ручні коригування можуть впливати на попередні дні. н/д означає, що даних недостатньо. День без зміни може бути вихідним. Майбутні дні без записів приховано.</p>'+
     table+'<details class="fin-detail"><summary>Текст для бухгалтерії</summary><p class="fin-muted">Виділіть і скопіюйте звіт. Відправлення вручну.</p><textarea readonly rows="7" aria-label="Звіт кур’єра для копіювання"></textarea></details>';
   host.querySelector('textarea').value=notes.join('\n');
   host.open=checked;
@@ -1035,7 +1058,7 @@ function renderCourierCheck(entries){
   function initFinance() {
     financeWeek = weekStart(todayStr());
     const style = document.createElement('style');
-    style.textContent = '#courier-check{margin:14px 0;padding:12px;background:var(--card2);border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}#courier-check>summary{font-weight:650;font-size:15px;cursor:pointer;padding:2px 0;list-style:revert}#courier-check small{display:block;color:var(--muted);font-size:13px;font-weight:400}#courier-check table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}#courier-check td,#courier-check th{border-bottom:1px solid var(--border);text-align:right;padding:9px 3px}#courier-check th:first-child{width:30%;text-align:left}#courier-check thead th:nth-child(2){width:22%}#courier-check .cc-gap{color:#f6c678}#courier-check .cc-fill{color:var(--green);text-align:left}#courier-check .cc-recent{background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}#courier-check textarea{box-sizing:border-box;width:100%;font-size:16px;user-select:text;-webkit-user-select:text;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px}.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row span,.fin-row b{min-width:0;overflow-wrap:anywhere}.fin-row b{text-align:right}.fin-detail summary b{float:none;white-space:normal;margin-left:6px}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:none}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
+    style.textContent = '#courier-check{margin:14px 0;padding:12px;background:var(--card2);border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}#courier-check>summary{font-weight:650;font-size:15px;cursor:pointer;padding:2px 0;list-style:revert}#courier-check small{display:block;color:var(--muted);font-size:13px;font-weight:400}#courier-check table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}#courier-check td,#courier-check th{border-bottom:1px solid var(--border);text-align:right;padding:9px 3px}#courier-check th:first-child{width:21%;text-align:left}#courier-check thead th:nth-child(2){width:16%}#courier-check thead th{font-size:clamp(10px,3vw,13px)}#courier-check td{font-variant-numeric:tabular-nums;padding-inline:2px}#courier-check .cc-gap{color:#f6c678}#courier-check .cc-fill{color:var(--green);text-align:left}#courier-check .cc-recent{background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}#courier-check textarea{box-sizing:border-box;width:100%;font-size:16px;user-select:text;-webkit-user-select:text;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px}.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row span,.fin-row b{min-width:0;overflow-wrap:anywhere}.fin-row b{text-align:right}.fin-detail summary b{float:none;white-space:normal;margin-left:6px}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:none}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
     document.head.appendChild(style);
     document.getElementById('btn-month').insertAdjacentHTML('beforebegin','<button class="period-btn" id="btn-week" data-mk-click="41">За тиждень</button>');
     document.getElementById('month-controls').insertAdjacentHTML('afterend','<div class="period-picker" id="week-controls" style="display:none"><label for="report-week">Оберіть будь-який день тижня</label><input class="period-input" id="report-week" type="date" data-mk-change="42"><button class="period-btn" data-mk-click="7">Цей тиждень</button></div>');
