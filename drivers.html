@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-ru5YsiLzF7zJtfVysaF/GEp/LcOnCf0LPQ82qJHDwEY=' 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src https://romrrrrio.github.io/Driver/analytics-frame.html">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Як порахувати чистий заробіток водія таксі та кур’єра | МаршрутКонтроль</title>
 <link rel="canonical" href="https://romrrrrio.github.io/Driver/drivers.html">
@@ -57,4 +57,37 @@ h2{font-size:24px;margin:0 0 12px}p{margin:10px 0}.muted{color:#adc0d8}.tag{colo
 <a class="button" href="https://t.me/MarshrutKontrolAccessBot/marshrut">Спробувати в Telegram</a>
 <a class="button secondary" href="https://t.me/MarshrutKontrolNews">Новини й оновлення</a>
 </div>
-<div class="actions"><a class="button secondary" href="https://mkdrive.pages.dev/">Порахувати свою зміну</a><a class="button secondary" href="./">Відкрити вебверсію</a></div></main></body></html>
+<div class="actions"><a class="button secondary" href="https://mkdrive.pages.dev/">Порахувати свою зміну</a><a class="button secondary" href="./">Відкрити вебверсію</a></div><aside aria-label="Налаштування приватності" style="margin:10px 16px;font-size:13px;color:inherit"><details><summary style="cursor:pointer">Аналітика і приватність</summary><p style="margin:6px 0">За вашою згодою Google Analytics отримує статистику переглядів: адресу сторінки без параметрів і джерело переходу без деталей. Записи змін, суми та інші дані застосунку не передаються. <a style="color:#93c5fd" href="https://policies.google.com/privacy?hl=uk" rel="noreferrer">Політика Google</a>.</p><p><span id="mk-analytics-note"></span> <button id="mk-analytics-choice" type="button" aria-pressed="false" style="margin:4px 0;padding:4px 8px;cursor:pointer">Дозволити аналітику</button></p></details></aside></main><script>(()=>{'use strict';
+const choice='mk.analytics-consent.v1';
+const button=document.getElementById('mk-analytics-choice');
+const note=document.getElementById('mk-analytics-note');
+if(!button||!note)return;
+let enabled=false, frame=null;
+try{enabled=localStorage.getItem(choice)==='yes'}catch{}
+const paths={'/Driver/':'home','/Driver/index.html':'home','/Driver/drivers.html':'drivers','/Driver/guide.html':'guide'};
+function show(){
+  button.textContent=enabled?'Вимкнути аналітику':'Дозволити аналітику';
+  button.setAttribute('aria-pressed',String(enabled));
+  note.textContent=enabled?'Статистика відвідувань увімкнена.':'Статистика відвідувань вимкнена.';
+  if(!enabled&&frame){frame.remove();frame=null}
+  const page=paths[location.pathname];
+  if(enabled&&!frame&&page&&location.origin==='https://romrrrrio.github.io'){
+    frame=document.createElement('iframe');
+    frame.title='Статистика відвідувань';
+    frame.hidden=true;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.referrerPolicy='no-referrer';
+    let source='';
+    try{const ref=new URL(document.referrer);if(/^https?:$/.test(ref.protocol)&&ref.origin!==location.origin)source=ref.origin+'/';}catch{}
+    frame.src='/Driver/analytics-frame.html#'+new URLSearchParams({page,source});
+    document.body.append(frame);
+  }
+}
+button.addEventListener('click',()=>{
+  enabled=!enabled;
+  try{localStorage.setItem(choice,enabled?'yes':'no')}catch{}
+  show();
+});
+window.addEventListener('storage',event=>{if(event.key===choice){enabled=event.newValue==='yes';show();}});
+show();
+})();</script></body></html>
