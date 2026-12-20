@@ -48,7 +48,7 @@
     document.getElementById('wallet-page').innerHTML =
       '<div class="card"><h2 style="font-size:19px">Гаманець</h2><p class="wallet-intro">Ваші кошти на сьогодні за записаними операціями.</p>'+
       '<div class="wallet-balances"><div><small>Вільні кошти</small><b id="wallet-free">0 ₴</b></div><div><small>Заощадження</small><b id="wallet-savings">0 ₴</b></div></div>'+
-      '<div class="fin-row fin-total"><span>Загальний баланс</span><b id="wallet-total">0 ₴</b></div><p class="fin-muted" id="wallet-note"></p>'+
+      '<div class="fin-row fin-total"><span>Загальний баланс</span><b id="wallet-total">0 ₴</b></div><p class="fin-muted" id="wallet-note"></p><div id="wallet-stock"></div>'+
       '<div class="wallet-actions"><div class="wallet-secondary"><button class="btn btn-courier" onclick="Wallet.open(\'income\')">+ Надходження</button>'+
       '<button class="btn btn-sub" onclick="Finance.openPersonal()">+ Витрата</button></div>'+
       '<button class="btn btn-sub" onclick="Wallet.open(\'close-month\')">Відкласти залишок, почати новий місяць</button>'+
@@ -110,12 +110,43 @@
   }
   function renderAppPeriod() { setPeriod(currentPeriod); }
   function showAnalytics() { document.getElementById('wallet-analytics').scrollIntoView({behavior:'smooth',block:'start'}); }
+function fuelPayments(entries){
+ const fills=entries.filter(e=>e.type==='refuel').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ if(!fills.length)return '';
+ const {paidFuel,returnedFuel}=Finance.summary(fills);
+ const row=(name,value)=>'<div class="fin-row"><span style="min-width:0;overflow-wrap:anywhere">'+esc(name)+'</span><b>'+esc(fmt(value))+'</b></div>';
+ return '<details class="fin-detail"><summary>Заправки та заряджання ('+fills.length+') · '+esc(fmt(paidFuel-returnedFuel))+' власним коштом</summary>'+
+ row('Оплачено',paidFuel)+row('Компенсовано',returnedFuel)+
+ '<p class="fin-muted">У гаманці враховано оплату за чеком. Пробіг повторно грошей не списує.</p>'+
+ fills.map(e=>{
+   const service=e.service==='courier'?'Кур’єр':e.service==='taxi'?'Таксі':e.service==='personal'?'Особисті':'Без напрямку';
+   const label=[String(e.date||'').split('-').reverse().join('.'),service,e.station].filter(Boolean).join(' · ');
+   return row(label,-n(e.amount))+(e.service==='courier'&&e.fuelReimbursed!==false?row('Повернула компанія',n(e.amount)):'');
+ }).join('')+'</details>';
+}
+function stockValue(){
+ let total=0,unknown=false,lines='';
+ for(const [service,label] of [['Courier','Кур’єр'],['Taxi','Таксі']]){
+  for(const [kind,meta] of Object.entries(ENERGY_TYPES)){
+   const rate=state.settings['energyRates'+service]?.[kind];
+   const stock=n(rate?.stock),price=n(rate?.price);
+   if(stock<=0)continue;
+   if(price>0)total+=stock*price;else unknown=true;
+   const amount=stock.toLocaleString('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1});
+   lines+='<div class="fin-row"><span>'+esc(label+' · '+meta.label+' · '+amount+' '+meta.unit)+'</span><b>'+esc(price>0?fmt(stock*price):'Ціну не задано')+'</b></div>';
+  }
+ }
+ return lines?'<details class="fin-detail"><summary>Вартість запасу пального й заряду'+(unknown?'':' ≈ '+esc(fmt(total)))+'</summary>'+lines+
+ '<p class="fin-muted">Оцінка за поточними цінами в налаштуваннях, включно з компенсованим пальним. До балансу і заробітку не додається.</p></details>':'';
+}
   function render() {
-    const expenses=state.entries.filter(e=>e.type==='expense' && Finance.inPeriod(e));
+    const periodEntries=state.entries.filter(Finance.inPeriod);
+    const expenses=periodEntries.filter(e=>e.type==='expense');
+    document.getElementById('wallet-stock').innerHTML=stockValue();
     const total=expenses.reduce((sum,e)=>sum+n(e.amount),0);
     const groups=[['taxi','Таксі'],['courier','Кур’єр'],['personal','Особисті'],['shared','Спільні'],['unassigned','Без напрямку']];
     const expenseList=document.getElementById('wallet-expense-list');
-    expenseList.innerHTML=Finance.taxRows(state.entries.filter(Finance.inPeriod))+'<div class="fin-row"><span>Окремо внесені витрати ('+expenses.length+')</span><b>'+esc(fmt(total))+'</b></div>'+
+    expenseList.innerHTML=fuelPayments(periodEntries)+Finance.taxRows(periodEntries)+'<div class="fin-row"><span>Окремо внесені витрати ('+expenses.length+')</span><b>'+esc(fmt(total))+'</b></div>'+
       '<p class="fin-muted">Поповнення рахунку таксі показано серед записів окремо як переказ.</p>'+
       groups.map(([service,label])=>{
         const items=expenses.filter(e=>Finance.expenseService(e)===service);
@@ -126,7 +157,7 @@
             '<div class="fin-row"><span>'+esc(String(e.date||'').split('-').reverse().join('.')+' · '+Finance.categoryName(e)+(e.name?' · '+e.name:''))+
             '</span><b>'+esc(fmt(e.amount))+'</b><button class="edit-btn" aria-label="Редагувати" onclick="editEntryAt('+state.entries.indexOf(e)+')"><svg class="mk-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3Q18 2 19 3L21 5Q22 6 21 7L8 20 3 21ZM15 5 19 9"/></svg></button></div>').join('')+
           (service==='unassigned'?'<p class="fin-muted">Відредагуйте запис, щоб вказати напрямок. Ці суми вже враховані в загальному результаті.</p>':'')+'</details>';
-      }).join('')+(expenses.length?'':'<p class="fin-muted">За обраний період записів витрат немає. Спробуйте обрати місяць.</p>');
+      }).join('')+(expenses.length||periodEntries.some(e=>e.type==='refuel')?'':'<p class="fin-muted">За обраний період записів витрат немає. Спробуйте обрати місяць.</p>');
     document.querySelectorAll('[data-wallet-period]').forEach(b=>b.classList.toggle('active',b.dataset.walletPeriod===currentPeriod));
     const date=document.getElementById('wallet-period-date'), monthInput=document.getElementById('wallet-period-month');
     date.style.display=currentPeriod==='month'?'none':'block';
@@ -138,13 +169,16 @@
     document.getElementById('wallet-savings').textContent = b.available ? fmt(b.savings) : '—';
     document.getElementById('wallet-total').textContent = b.available ? fmt(b.free+b.savings) : '—';
     document.getElementById('wallet-note').textContent = (b.free < 0 ? 'Вільний баланс від’ємний. Перевірте початковий баланс і записи. ' : '')+
-      'Загальний баланс складається з вільних коштів і заощаджень. Рахунок агрегатора не включено.';
+      'Оплата заправки зменшує вільні кошти, компенсація повертає їх. Пробіг впливає тільки на заробіток. Рахунок агрегатора окремий.';
     const today = todayStr(), month = today.slice(0,7), entries = state.entries.filter(e=>String(e.date||'').startsWith(month) && e.date<=today);
     const result = Finance.summary(entries);
     document.getElementById('wallet-month-summary').innerHTML =
-      '<div class="fin-row"><span>Заробіток після всіх витрат</span><b>'+esc(fmt(Finance.resultAfterExpenses(result.groups)))+'</b></div>'+
-      '<div class="fin-row"><span>Рух коштів за місяць</span><b>'+esc(fmt(result.wallet))+'</b></div>'+
-      '<p class="fin-muted">Рахується з початку календарного місяця. Перекази в заощадження не є доходом чи витратою.</p>';
+      '<div class="fin-row"><span>Заробіток після витрат</span><b>'+esc(fmt(Finance.resultAfterExpenses(result.groups)))+'</b></div>'+
+      '<div class="fin-row"><span>Зміна коштів у гаманці</span><b>'+esc(fmt(result.cashIncome-result.cashExpenses))+'</b></div>'+
+      '<details class="fin-detail"><summary>Чому суми різні?</summary>'+
+      '<div class="fin-row"><span>Пальне за пробігом власним коштом</span><b>'+esc(fmt(result.fuel))+'</b></div>'+
+      '<div class="fin-row"><span>Заправки після компенсацій</span><b>'+esc(fmt(result.paidFuel-result.returnedFuel))+'</b></div>'+
+      '<p class="fin-muted">Заробіток враховує вартість пального за пробігом. Зміна коштів показує надходження мінус платежі з початку місяця, включно із заправками й поповненнями рахунку таксі. Перекази між вільними коштами та заощадженнями не змінюють загальну суму.</p></details>';
   }
   function showReport() {
     reportMonth=todayStr().slice(0,7);

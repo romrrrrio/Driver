@@ -270,12 +270,12 @@
       row('Особисті витрати','−' + money(g.personal.expenses)) +
       row('Заробіток після всіх витрат',money(resultAfterExpenses(g)),'fin-total') +
       '<details class="fin-detail"><summary>Деталі особистих витрат</summary>' + expenseDetails(g.personal.items) + '</details>' +
-      '' + taxRows(entries) + '<details class="fin-detail"><summary>Рух коштів за заправками</summary>' +
+      '' + taxRows(entries) + '<details class="fin-detail"><summary>Рух коштів з урахуванням заправок</summary>' +
       row('Зарплата, аванс та інші надходження',money(s.otherIncome)) +
       row('Отримана компенсація заправок',money(s.returnedFuel)) +
       row('Заправки та заряджання','−' + money(s.paidFuel)) +
-      row('Результат записаних рухів',money(s.wallet)) +
-      row('Поповнення рахунку таксі, окремо',money(s.transfers)) +
+      row('Зміна коштів у гаманці',money(s.cashIncome-s.cashExpenses)) +
+      row('З них переказано на рахунок таксі',money(s.transfers)) +
       '<p class="fin-muted">Рух коштів враховує оплачені заправки за датою. Заробіток вище враховує пальне за змінами. Ці суми можуть відрізнятися через дати заправок і компенсацій.</p></details>' +
       '<p class="fin-muted">Заробіток розраховано так само, як на головній, за той самий період. Каса таксі вже після комісії. Поповнення рахунку таксі є переказом.</p>';
     document.getElementById('fin-unassigned').innerHTML =
