@@ -21,4 +21,4 @@
 
 ## Приклади для водіїв
 
-[Як порахувати заробіток після витрат](https://romrrrrio.github.io/Driver/drivers.html)
+[Як порахувати заробіток після витрат](https://romrrrrio.github.io/Driver/dohid/)
