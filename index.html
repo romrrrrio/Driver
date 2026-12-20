@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-GGN52N7XMzjFS9tNZG+4I7K3Fl9qSC7ZRu65m7YJwIg=' 'sha256-PQsUvd0dbwXRMkA0BDSeBsXjiXU18KRaH24YnHEQyyY=' 'sha256-Uf7A/0TQswA1odrOBEhTDi8P9RqF8J/LXFlmiLb2A+U=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-DQAeO1gzawE0MRiBkVSAVvrKP/ZlO8rSJeA5xSGP/ss=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-GGN52N7XMzjFS9tNZG+4I7K3Fl9qSC7ZRu65m7YJwIg=' 'sha256-PQsUvd0dbwXRMkA0BDSeBsXjiXU18KRaH24YnHEQyyY=' 'sha256-Uf7A/0TQswA1odrOBEhTDi8P9RqF8J/LXFlmiLb2A+U=' 'sha256-o3GD+ev5ijpuVI57q2fCORKmerp94sXfhqsJErjQRC0=' 'sha256-nCWhgS41FlThu8iJQ/8UZBsCY6igwWFioimCggK0Nwg=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src https://romrrrrio.github.io/Driver/analytics-frame.html">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -324,6 +324,7 @@ body .fin-muted,body .wallet-balances small,.guide-note { font-size:.875rem; }
   <div id="today-date" style="font-size:13px;color:var(--muted);font-weight:600;"></div>
 </div>
 <p style="margin:8px 16px 0;font-size:13px"><a style="color:#93c5fd" href="./drivers.html">Облік заробітку для водіїв таксі та кур’єрів</a></p>
+<p style="margin:6px 16px;font-size:12px">Статистика переглядів: Google Analytics без аналітичних cookies. Записи змін і суми не передаються. <a style="color:#93c5fd" href="https://policies.google.com/privacy?hl=uk" rel="noreferrer">Політика Google</a>.</p>
 
 <aside class="ios-storage-notice" id="ios-storage-notice" role="status">
   <strong>Перенесення даних на іконку iPhone</strong>
@@ -3598,6 +3599,17 @@ function(event){if(/^\d+$/.test(this.dataset.entry)) deleteEntryAt(Number(this.d
  const id=target.getAttribute(key);
  if(/^\d+$/.test(id)&&Number(id)<handlers.length)handlers[Number(id)].call(target,event);
  },true);}
+})();</script><script>(()=>{'use strict';
+const paths={'/Driver/':'home','/Driver/index.html':'home','/Driver/drivers.html':'drivers','/Driver/guide.html':'guide'};
+const page=paths[location.pathname];
+if(!page||location.origin!=='https://romrrrrio.github.io'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
+const frame=document.createElement('iframe');
+frame.title='Статистика відвідувань';frame.hidden=true;
+frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
+let source='';
+try{const ref=new URL(document.referrer);if(/^https?:$/.test(ref.protocol)&&ref.origin!==location.origin)source=ref.origin+'/';}catch{}
+frame.src='/Driver/analytics-frame.html#'+new URLSearchParams({page,source});
+document.body.append(frame);
 })();</script></body>
 </html>
 
