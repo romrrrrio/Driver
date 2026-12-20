@@ -218,7 +218,80 @@
   function resultAfterExpenses(g) {
     return g.courier.net + g.taxi.net - g.personal.expenses - g.shared.expenses - g.unassigned.expenses;
   }
+function renderCourierCheck(entries){
+  const host=document.getElementById('courier-check');
+  if(!host)return;
+  const today=todayStr();
+  const first=currentPeriod==='month'?reportMonth+'-01':currentPeriod==='week'?financeWeek:reportDay;
+  const cursor=new Date(first+'T12:00:00');
+  if(!Number.isFinite(cursor.getTime())){host.textContent='Оберіть дату для звірки.';return;}
+  const end=new Date(cursor);
+  if(currentPeriod==='month')end.setMonth(end.getMonth()+1,0);
+  if(currentPeriod==='week')end.setDate(end.getDate()+6);
+  const last=dateKey(end),cutoff=last<today?last:today;
+  const number=v=>Number(v).toLocaleString('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const km=items=>items.reduce((s,e)=>s+num(e.km),0);
+  const amount=items=>{
+    const groups=new Map();
+    for(const item of items){
+      const kind=getEntryEnergyType(item);
+      groups.set(kind,(groups.get(kind)||0)+getEntryEnergyAmount(item));
+    }
+    return Array.from(groups,([k,q])=>number(q)+' '+ENERGY_TYPES[k].unit+' '+ENERGY_TYPES[k].short).join(' · ');
+  };
+  const shifts=entries.filter(e=>e.type==='courier');
+  const isFill=e=>e.type==='refuel'&&e.service==='courier';
+  const fills=entries.filter(isFill);
+  const past=state.entries.filter(e=>isFill(e)&&e.date&&e.date<=cutoff);
+  const latest=past.reduce((s,e)=>e.date>s?e.date:s,'');
+  const recent=past.filter(e=>e.date===latest);
+  const byDay=new Map();
+  for(const e of [...shifts,...fills]){
+    if(!byDay.has(e.date))byDay.set(e.date,{work:[],pumps:[]});
+    byDay.get(e.date)[isFill(e)?'pumps':'work'].push(e);
+  }
+  const range=first===last?prettyDate(first):prettyDate(first)+' – '+prettyDate(last);
+  const weekdays=['нд','пн','вт','ср','чт','пт','сб'];
+  let rows='',days=0,missing=0;
+  const notes=['Кур’єр · '+range];
+  const describe=e=>[amount([e]),e.fuelGrade,e.station].filter(Boolean).join(' · ');
+  const recentLabel=recent.length&&recent.every(e=>getEntryEnergyType(e)==='electric')?'Останнє заряджання':recent.some(e=>getEntryEnergyType(e)==='electric')?'Заправки й заряджання':'Остання заправка';
+  const brief=latest?prettyDate(latest)+' · '+amount(recent):'До '+prettyDate(cutoff)+' записів немає';
+  const total=shifts.length?number(km(shifts))+' км · '+amount(shifts):'Немає кур’єрських змін';
+  notes.push('Пробіг і витрата: '+total,'Заправлено: '+(amount(fills)||'немає записів'),recentLabel+': '+brief);
+  for(let i=0;i<31&&cursor<=end;i++,cursor.setDate(cursor.getDate()+1)){
+    const d=dateKey(cursor),{work,pumps}=byDay.get(d)||{work:[],pumps:[]};
+    if(d>today&&!work.length&&!pumps.length)continue;
+    const title=prettyDate(d).slice(0,5)+' '+weekdays[cursor.getDay()];
+    const distance=number(km(work)),used=amount(work);
+    const gap=work.length===0;
+    if(gap&&d<=today)missing++;else if(!gap)days++;
+    const suspect=work.some(e=>!(num(e.km)>0)||!(getEntryEnergyAmount(e)>0));
+    const hint=suspect?'Перевірте пробіг і витрату':'';
+    rows+='<tr><th scope="row">'+esc(title)+(work.length>1?'<small>Змін: '+work.length+'</small>':'')+'</th>'+
+      (gap?'<td colspan="2" class="cc-gap">Немає зміни</td>':'<td>'+esc(distance)+'</td><td>'+esc(used)+'</td>')+'</tr>';
+    notes.push(title+' · '+(gap?'Немає зміни':distance+' км · '+used)+(hint?' · '+hint:''));
+    if(hint)rows+='<tr><td colspan="3" class="cc-gap">'+hint+'</td></tr>';
+    for(const e of pumps){
+      const line=(getEntryEnergyType(e)==='electric'?'Заряджено':'Заправлено')+' · '+describe(e);
+      rows+='<tr><td colspan="3" class="cc-fill">'+esc(line)+'</td></tr>';
+      notes.push(line);
+    }
+  }
+  const table=rows?'<table><thead><tr><th scope="col">День</th><th scope="col">Км</th><th scope="col">Витрачено</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p class="fin-muted">За майбутні дати записів ще немає.</p>';
+  const checked=host.open;
+  host.innerHTML='<summary>Звірка кур’єра по днях</summary><p><strong>'+esc(total)+'</strong></p>'+
+    '<div class="fin-muted">'+esc(range)+' · Днів зі змінами: '+days+' · Без зміни: '+missing+'.</div>'+
+    (latest?'<div class="cc-recent"><small>'+esc(recentLabel)+' · '+esc(prettyDate(latest))+'</small>'+
+    recent.map(e=>'<div>'+esc(describe(e))+'</div>').join('')+'</div>':'<p>'+esc(brief)+'</p>')+
+    '<p>Заправлено за період · <b>'+esc(amount(fills)||'немає записів')+'</b></p>'+
+    '<p class="fin-muted">Витрата за записами змін, включно з компенсованим пальним. Підсумки округлено після додавання. День без зміни може бути вихідним. Майбутні дні без записів приховано.</p>'+
+    table+'<details class="fin-detail"><summary>Текст для бухгалтерії</summary><p class="fin-muted">Виділіть і скопіюйте звіт. Відправлення вручну.</p><textarea readonly rows="7" aria-label="Звіт кур’єра для копіювання"></textarea></details>';
+  host.querySelector('textarea').value=notes.join('\n');
+  host.open=checked;
+}
   function renderFinance(entries) {
+    renderCourierCheck(entries);
     const s = summary(entries), g = s.groups;
     const workResult = resultAfterExpenses(g);
     const label = currentPeriod === 'week' ? prettyDate(financeWeek) + ' – ' + prettyDate(weekEnd(financeWeek)) :
@@ -309,7 +382,7 @@
   function initFinance() {
     financeWeek = weekStart(todayStr());
     const style = document.createElement('style');
-    style.textContent = '.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row span,.fin-row b{min-width:0;overflow-wrap:anywhere}.fin-row b{text-align:right}.fin-detail summary b{float:none;white-space:normal;margin-left:6px}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:none}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
+    style.textContent = '#courier-check{margin:14px 0;padding:12px;background:var(--card2);border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}#courier-check>summary{font-weight:650;font-size:15px;cursor:pointer;padding:2px 0;list-style:revert}#courier-check small{display:block;color:var(--muted);font-size:13px;font-weight:400}#courier-check table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}#courier-check td,#courier-check th{border-bottom:1px solid var(--border);text-align:right;padding:9px 3px}#courier-check th:first-child{width:30%;text-align:left}#courier-check thead th:nth-child(2){width:22%}#courier-check .cc-gap{color:#f6c678}#courier-check .cc-fill{color:var(--green);text-align:left}#courier-check .cc-recent{background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}#courier-check textarea{box-sizing:border-box;width:100%;font-size:16px;user-select:text;-webkit-user-select:text;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px}.fin-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.fin-row span,.fin-row b{min-width:0;overflow-wrap:anywhere}.fin-row b{text-align:right}.fin-detail summary b{float:none;white-space:normal;margin-left:6px}.fin-total{font-size:16px;color:var(--green);font-weight:700}.fin-muted{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.fin-detail{margin:6px 0}.fin-detail summary{cursor:pointer;padding:8px 0;font-size:13px}.fin-detail summary b{float:none}.fin-block{margin-top:12px}.fin-check{display:flex;align-items:center;gap:10px}.fin-check input{width:20px;height:20px}.period-bar{flex-wrap:wrap}';
     document.head.appendChild(style);
     document.getElementById('btn-month').insertAdjacentHTML('beforebegin','<button class="period-btn" id="btn-week" onclick="setPeriod(\'week\')">За тиждень</button>');
     document.getElementById('month-controls').insertAdjacentHTML('afterend','<div class="period-picker" id="week-controls" style="display:none"><label for="report-week">Оберіть будь-який день тижня</label><input class="period-input" id="report-week" type="date" onchange="Finance.selectWeek()"><button class="period-btn" onclick="goToCurrentPeriod()">Цей тиждень</button></div>');
