@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-QM/CXdrPMHiMJU4/PueMSiOUcsXwUK3UFcxzT7qRTwg=' 'sha256-JNflOJadIYpwLFPtP7Dzyxixxc1vuyQ2/m1kfFa5dBI=' 'sha256-PIhALRTxFA+KwqCo751hsDLsKOkGqifEQfFEAzKPRfc=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-kw5zkU4tS+pQqdXrplq84AAEleAsmzXAJu3Li4s+xA0=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-AhknsvnuHpYvhODLYwxBTi0lg45saQ/higQJfoD7Lu8=' 'sha256-PWUSbMW4Anyx1me6RwTfJAxTy1qMLTxIlMEdoN+J6Ic=' 'sha256-QM/CXdrPMHiMJU4/PueMSiOUcsXwUK3UFcxzT7qRTwg=' 'sha256-tBdk+MoGG96qZn0bRUK2fuKH7k4oBLGMIJIeL7/Wd4k=' 'sha256-OZ8xX/Ciy3R5gi6zfXoet+FPudaoF6Q1PUUlyzkm2a4=' 'sha256-EMyP4RmxzDOR9cOnBmlfcBZ4IVKwo6IEx2q3ArvsZPY=' 'sha256-sgMSq1+ibmUsL+XorMSVW+mG7dBGSazwBQguOHvOBus=' 'sha256-ZQs9x8uIDknijAz1sh/DB3JWbwY1Jj/IBy94quCTTB4=' 'sha256-KXRYYAXuHxgxByM3QOOH6c2eYGkdz80hi5z4TE3pSN0=' 'sha256-EbXtUGOiPl8ApDF1Qm4VqsLAhHS+gqYY1234fYrec+Y=' 'sha256-DZJVZGJ9SzliV3ZKDKXCiTLhkB1wb9y1iSH5cpHGqwI=' 'sha256-rPxB9gFXreygBMZPLql+nRLizglWHR4WbxxgN6AlRXg=' 'sha256-LbKZheMDYQezi8kreJuoKs7zoktznqcgCQyHpT3wt3Y=' https://telegram.org/js/telegram-web-app.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://marshrutkontrol-gate.allayarovromario.workers.dev; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1493,6 +1493,7 @@ function stockValue(){
       else state.entries.unshift(record);
     }
     if (!saveState()) { state=JSON.parse(before); return; }
+    if(mode!=='opening' && editingId==null)window.dispatchEvent(new Event('mk-new-record'));
     close();
   }
   function edit(entry) {
@@ -2125,6 +2126,7 @@ function stockValue(){
       state.entries.unshift(updatedEntry);
     }
     if (!saveState()) { state = JSON.parse(beforeSave); return; }
+    if(!oldEntry && ['taxi','courier','expense','refuel'].includes(updatedEntry.type))window.dispatchEvent(new Event('mk-new-record'));
     closeModal();
   }
 
@@ -2722,6 +2724,40 @@ function stockValue(){
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
   }
+function shiftTracker(){
+ const tg=!!app?.initData;
+ if(location.origin!=='https://romrrrrio.github.io'||(!tg&&window.__mkTgScope))return;
+ async function flush(save){
+  try{
+   const preference=tg?'mk_usage_consent_v1_'+(window.__mkTgScope||'guest'):'mk_web_usage_enabled_v1';
+   const meta=tg?{}:JSON.parse(read('mk_account_sync_v2_web')||'{}');
+   const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date());
+   const scope=tg?('tg:'+window.__mkTgScope):meta.token?'linked:'+meta.token:'browser';
+   const queue='mk_saved_days_v1_'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(scope))),n=>n.toString(16).padStart(2,'0')).join('');
+   const disabled=()=>read(preference)==='no'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1';
+   if(disabled()){write(queue,'[]');return;}
+   const installation=read('mk_web_installation_v1');
+   if(!tg&&!meta.token&&!installation)return;
+   const identity=tg?{initData:app.initData}:meta.token?{session:meta.token}:{installation};
+   const list=()=>JSON.parse(read(queue)||'[]');
+   const days=new Set(list().filter(d=>d<=day&&Date.parse(day)-Date.parse(d)<30*86400000));
+   if(save)days.add(day);
+   write(queue,JSON.stringify([...days]));
+   if(!navigator.onLine)return;
+   for(const d of days){
+    if(disabled())break;
+    call('/metrics/record',{...identity,day:d,count:true}).then(r=>{
+      if(r.ok)write(queue,JSON.stringify(list().filter(x=>x!==d)));
+    }).catch(()=>{});
+   }
+  }catch{}
+ }
+ window.addEventListener('mk-new-record',()=>flush(true));
+ window.addEventListener('online',()=>flush(false));
+ window.addEventListener('visibilitychange',()=>{if(!document.hidden)flush(false)});
+ flush(false);
+}
+  shiftTracker();
   if (!app?.initData) {
     if (read('mk_web_usage_enabled_v1') === 'no') return;
     const key = 'mk_web_installation_v1';
@@ -2764,8 +2800,14 @@ function stockValue(){
       try {
         const data = await call('/metrics/admin',{initData:app.initData});
         content.textContent = '';
-        for (const [title,stats] of [...(data.combined?[['Разом · оцінка',data.combined]]:[]),['Telegram, акаунти',data],['Вебверсія, браузери',data.web]]) {
-          const heading = document.createElement('h3'); heading.textContent = title; content.append(heading);
+        const headings=(title)=>{const h=document.createElement('h2');h.textContent=title;content.append(h)};
+        headings('Додали запис');
+        const saved=data.saved;
+        const help=document.createElement('p');help.className='fin-muted';
+        help.textContent=saved?'Зміна, витрата, заправка, заряджання, надходження або переказ. Один акаунт рахується раз за період за київським часом. Telegram і прив’язаний веб можуть перетинатися. Браузери без прив’язки окремо. Дані від запуску лічильника.':'Показник поки недоступний';
+        content.append(help);
+        for (const [title,stats] of [...(saved?[['Унікальні акаунти',saved.accounts],['Telegram',saved.tg],['Прив’язаний веб',saved.web],['Без прив’язки · оцінка браузерів',saved.browser]]:[]),['Відкриття',null],...(data.combined?[['Разом · оцінка',data.combined]]:[]),['Telegram, акаунти',data],['Вебверсія, браузери',data.web]]) {
+          if(!stats){headings(title);continue;}const heading = document.createElement('h3'); heading.textContent = title; content.append(heading);
           for (const [label,n] of [['Сьогодні',stats.today],['Останні 7 днів',stats.week],['Останні 30 днів',stats.month]]) {
             const row = document.createElement('p');
             row.style.cssText = 'display:flex;justify-content:space-between;padding:8px;background:var(--card2);border-radius:8px;margin:6px 0';
